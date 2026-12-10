@@ -17,10 +17,15 @@ def source(filename):
     return path.read_text(encoding="utf-8")
 
 def jpeg(filename):
-    return "data:image/jpeg;base64," + b64encode((here / filename).read_bytes()).decode("ascii")
+    path = here / filename
+    if args.preview and not path.exists():
+        return ""
+    return "data:image/jpeg;base64," + b64encode(path.read_bytes()).decode("ascii")
 
 app_script = source("app.js").replace("DATA_WOOD_COVER", jpeg("wood-cover.jpg"))
 app_script = app_script.replace("DATA_COLOR_COVER", jpeg("color-cover.jpg"))
+app_script = app_script.replace("DATA_WORD_COVER", jpeg("word-cover.jpg"))
+app_script = app_script.replace("DATA_MAZE_COVER", jpeg("maze-cover.jpg"))
 migration = json.loads(source("wood-level-migration.json") or "{}")
 if not args.preview:
     levels = set(range(1, 201))
@@ -29,11 +34,12 @@ if not args.preview:
 app_script = app_script.replace("/* WOOD_LEVEL_MIGRATION */ {}", json.dumps(migration, separators=(",", ":")))
 
 html = source("index.template.html").replace("DATA_WORKSHOP_WOOD_ATLAS", jpeg("workshop-wood-atlas.jpg"))
-html = html.replace("/* APP_STYLES */", "\n".join(map(source, ("app.css", "wood.css", "color.css", "workshop.css"))))
+styles = ("app.css", "wood.css", "color.css", "workshop.css", "word.css", "maze.css")
+html = html.replace("/* APP_STYLES */", "\n".join(map(source, styles)))
 planck_license = source("vendor/planck-LICENSE.txt").replace("*/", "* /")
 planck_source = source("vendor/planck.min.js").split("//# sourceMappingURL=", 1)[0]
 engines = ("audio.js", "win-confetti.js", "wood-physics.js", "wood-motion.js", "wood.js",
-           "color.js", "workshop-physics.js", "workshop-levels.js", "workshop-motion.js")
+           "color.js", "workshop-physics.js", "workshop-levels.js", "workshop-motion.js", "word.js", "maze.js")
 inline_planck = "/*\n" + planck_license + "\n*/\n" + planck_source
 html = html.replace("/* GAME_ENGINES */", "\n".join((inline_planck, *map(source, engines))))
 html = html.replace("/* APP_SCRIPT */", app_script)

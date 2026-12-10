@@ -3,7 +3,9 @@
 
   const palettes = {
     wood: ["#f6bd64", "#e98c57", "#f8df95", "#a9d697", "#65d1bd", "#e8a4b3"],
-    color: ["#83e4ce", "#f88db6", "#ffd47d", "#a0caff", "#c6a1f5", "#e0eb9b"]
+    color: ["#83e4ce", "#f88db6", "#ffd47d", "#a0caff", "#c6a1f5", "#e0eb9b"],
+    word: ["#d4d2ff", "#b0b3ef", "#ffb4a5", "#f9dda1", "#c3eddb"],
+    maze: ["#e3e9a3", "#b5d17f", "#ffe1a6", "#f5a18d", "#b7ddbd"]
   };
   const active = new WeakMap();
   const between = (min, max) => min + Math.random() * (max - min);

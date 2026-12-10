@@ -1,12 +1,15 @@
 # Pocket Puzzles
 
-Pocket Puzzles is an offline puzzle game for Android and the web. Move screws to free wooden planks in Wood Screw, or sort colored liquid one tube at a time in Color Sorting.
+Pocket Puzzles brings four games and 2,800 levels together for Android and the web.
 
 [Visit the landing page](https://vijayxprty.github.io/pocket-puzzles/) · [Play in your browser](https://vijayxprty.github.io/pocket-puzzles/play/) · [Download the latest Android APK](https://github.com/vijayxprty/pocket-puzzles/releases/latest/download/Pocket-Puzzles.apk)
 
 ## Playing
 
-- Wood Screw has 200 Workshop levels and 200 Classic levels. Color Sorting has 200 levels.
+- **Wood Screw** has 200 Workshop levels and 200 Classic levels. Move screws to free wooden planks.
+- **Color Sorting** has 200 levels. Pour colored liquid until every color has a tube of its own.
+- **Word Hunt** has 2,000 themed word searches. Drag across the letters or tap the ends of a word.
+- **Goat Home** has 200 mazes. Swipe, tap along an open path, or use the directional controls to guide the goat to its barn.
 - Each collection offers Easy, Medium, and Hard difficulty. Clear the fifth level in a group to unlock the next five.
 - Your best scores and unlocked levels are saved on the device or in the browser you play on.
 

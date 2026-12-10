@@ -5,9 +5,11 @@
   const CHORDS = {
     home: [[43, 55, 59, 62, 69], [40, 52, 55, 59, 66], [48, 55, 59, 64, 67], [45, 52, 57, 60, 64]],
     wood: [[50, 57, 62, 66, 69], [47, 54, 62, 66, 69], [43, 50, 59, 62, 66], [45, 52, 59, 62, 64]],
-    color: [[48, 55, 60, 64, 67], [45, 52, 60, 64, 71], [41, 53, 57, 64, 67], [43, 50, 57, 60, 65]]
+    color: [[48, 55, 60, 64, 67], [45, 52, 60, 64, 71], [41, 53, 57, 64, 67], [43, 50, 57, 60, 65]],
+    word: [[50, 57, 60, 64, 69], [46, 53, 57, 62, 65], [53, 57, 60, 64, 72], [48, 55, 58, 62, 67]],
+    maze: [[48, 55, 60, 64, 67], [45, 52, 57, 60, 67], [41, 53, 57, 60, 64], [43, 50, 59, 62, 67]]
   };
-  const beatSeconds = { home: 0.91, wood: 0.84, color: 0.87 };
+  const beatSeconds = { home: 0.91, wood: 0.84, color: 0.87, word: 1.05, maze: 0.79 };
   const hz = (note) => 440 * Math.pow(2, (note - 69) / 12);
 
   function create(initialSettings = {}) {
@@ -136,7 +138,7 @@
       const melody = [null, 2, null, 4, 3, null, 4, null];
       const noteIndex = melody[beat];
       if (noteIndex !== null && !(kind === 'home' && beat === 4)) {
-        const instrument = kind === 'wood' ? mallet : bell;
+        const instrument = kind === 'wood' || kind === 'maze' ? mallet : bell;
         const octave = kind === 'color' && (beat === 3 || beat === 6) ? 12 : 0;
         instrument(target, time + (beat === 3 ? 0.15 : 0), hz(chord[noteIndex] + octave), kind === 'home' ? 0.055 : 0.071,
           beat === 3 || beat === 6 ? 0.29 : -0.24, true);
@@ -145,6 +147,8 @@
         noise(target, time + 0.09, { length: 0.21, gain: 0.025, from: 450, to: 250, q: 1.2, attack: 0.040, pan: -0.34 });
       } else if (kind === 'color' && beat === 7 && entry.step % 16 === 7) {
         waterDrop(target, time + 0.17, 0.022, 0.40);
+      } else if (kind === 'maze' && beat === 7) {
+        noise(target, time + 0.09, { length: 0.60, gain: 0.041, from: 1320, to: 840, attack: 0.15, pan: 0.26 });
       }
     }
 
@@ -265,6 +269,8 @@
         bell(effects, time + 0.008, 1550, 0.030 * strength, 0.07);
       } else if (scene === 'color') {
         bell(effects, time, 830, 0.105 * strength, 0.12);
+      } else if (scene === 'word' || scene === 'maze') {
+        mallet(effects, time, scene === 'word' ? 440 : 310, 0.10 * strength, -0.07);
       } else {
         bell(effects, time, 560, 0.086 * strength);
       }
@@ -318,6 +324,24 @@
       bell(effects, time + 0.082, hz(79), 0.085, 0.17);
     }
 
+    function wordFound(time, units) {
+      const pitch = Number(units) >= 7 ? 74 : 69;
+      mallet(effects, time, hz(pitch), 0.106, -0.16);
+      bell(effects, time + 0.055, hz(pitch + 7), 0.087, 0.16);
+    }
+
+    function goatStep(time) {
+      const pan = random() * 0.24 - 0.12;
+      const pitch = 238 + random() * 42;
+      mallet(effects, time, pitch, 0.055, pan);
+      noise(effects, time + 0.01, { length: 0.079, gain: 0.058, from: 1280, to: 640, attack: 0.004, pan });
+    }
+
+    function goatHome(time) {
+      tone(effects, time, 392, { to: 493, length: 0.129, attack: 0.025, gain: 0.060, type: 'triangle' });
+      tone(effects, time + 0.096, 522, { to: 440, length: 0.175, attack: 0.028, gain: 0.067, type: 'triangle' });
+    }
+
     function pour(time, units, sorted, duration) {
       const defaultLength = 0.26 + Math.max(1, Math.min(Number(units) || 1, 4)) * 0.032;
       const length = Math.max(0.13, Math.min(1.05, Number(duration) / 1000 || defaultLength));
@@ -329,8 +353,12 @@
     }
 
     function win(time) {
-      const notes = scene === 'wood' ? [62, 66, 69, 74] : [60, 64, 67, 74];
-      const instrument = scene === 'wood' ? mallet : bell;
+      const notes = {
+        wood: [62, 66, 69, 74],
+        word: [57, 62, 65, 69],
+        maze: [60, 67, 72, 76]
+      }[scene] ?? [60, 64, 67, 74];
+      const instrument = scene === 'wood' || scene === 'maze' ? mallet : bell;
       notes.forEach((note, index) => {
         instrument(effects, time + index * 0.122, hz(note), index === 3 ? 0.155 : 0.125, (index - 1.5) * 0.15, true);
       });
@@ -367,6 +395,13 @@
         case 'wood-exit': woodImpact(time + 0.028, Number(detail.removed) > 1 ? 0.8 : 0.62, true); break;
         case 'pour': pour(time, detail.units, detail.sorted, detail.duration); break;
         case 'sort': sortedTone(time); break;
+        case 'word-start': mallet(effects, time, 415, 0.092, -0.09); break;
+        case 'word-found': wordFound(time, detail.units); break;
+        case 'goat-step': goatStep(time); break;
+        case 'goat-bump':
+          noise(effects, time, { length: 0.13, gain: 0.092, from: 1600, to: 470, attack: 0.011 });
+          break;
+        case 'goat-home': goatHome(time); break;
         case 'invalid':
         case 'error':
           tone(effects, time, 225, { length: 0.15, gain: 0.065, attack: 0.014, to: 148, type: 'triangle' });

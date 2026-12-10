@@ -146,6 +146,18 @@ h1, h2, p { margin: 0; }
   --card-base: #203a33;
   --card-muted: #bddad1;
 }
+.game-card--word {
+  --card-accent: #d4d2ff;
+  --card-border: #575775;
+  --card-base: #292b46;
+  --card-muted: #d4d3e9;
+}
+.game-card--maze {
+  --card-accent: #e3e9a3;
+  --card-border: #5c6b47;
+  --card-base: #30402c;
+  --card-muted: #d1deb6;
+}
 .game-cover {
   display: block;
   aspect-ratio: 1.83;
@@ -156,6 +168,8 @@ h1, h2, p { margin: 0; }
   background: #162923;
 }
 .game-card--color .game-cover { object-position: center 48%; }
+.game-card--word .game-cover { object-position: center 50%; }
+.game-card--maze .game-cover { object-position: center 55%; }
 .game-card-body { position: relative; padding: 22px 23px 21px; }
 .game-card-title { font-size: clamp(28px, 3.4vw, 43px); font-weight: 790; letter-spacing: -.045em; line-height: 1.04; }
 .game-description { margin-top: 5px; color: var(--card-muted); font-size: 14px; line-height: 1.35; }
@@ -214,6 +228,34 @@ h1, h2, p { margin: 0; }
   font-weight: 710;
 }
 .chapter-button[aria-pressed="true"] { color: var(--ink); border-color: var(--lime); background: var(--lime); }
+.chapter-picker {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: end;
+  gap: 8px;
+  padding: 9px;
+  margin-top: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--chapter-surface, #14251f);
+}
+.chapter-picker-control { display: grid; gap: 4px; min-width: 0; }
+.chapter-picker label { margin-left: 3px; color: var(--muted); font-size: 11px; font-weight: 660; }
+.chapter-picker select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  padding: 0 26px 0 11px;
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--button-surface, #21362e);
+  font: 700 14px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+.chapter-picker select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.chapter-arrow { min-height: 44px; border-color: var(--edge); }
+.chapter-arrow:disabled { opacity: .42; }
+.chapter-arrow--next .icon { transform: rotate(180deg); }
 .difficulty-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -311,6 +353,51 @@ h1, h2, p { margin: 0; }
   box-shadow: 0 12px 30px #07140e49;
 }
 .play-page[data-game="color"] .play-stage { background: radial-gradient(ellipse at 50% 39%, #264940 0%, #1d3630 62%, #192f29 100%); }
+body[data-scene="word"] {
+  --lime: #d4d2ff;
+  --ring: #e5e4ff;
+  --ink: #27243c;
+  --muted: #c4c4df;
+  --edge: #4d4c69;
+  --button-surface: #33334f;
+  --chapter-surface: #24243e;
+  --scene-popover: #2e2d48;
+  background: radial-gradient(ellipse at 50% 0, #2b2c48 0%, #1a1c32 55%, #17192b 100%);
+}
+body[data-scene="maze"] {
+  --lime: #e3e9a3;
+  --ring: #eef3b8;
+  --muted: #c7d5b3;
+  --edge: #4f6345;
+  --button-surface: #344931;
+  --chapter-surface: #223621;
+  --scene-popover: #2c422b;
+  background: radial-gradient(ellipse at 50% 0, #324732 0%, #1d2f22 58%, #19281d 100%);
+}
+.play-page[data-game="word"], .play-page[data-game="maze"] { --game-accent: var(--lime); }
+.play-page[data-game="word"] .play-stage, .play-page[data-game="maze"] .play-stage {
+  background: var(--chapter-surface);
+  border-color: var(--edge);
+}
+.play-page[data-game="word"] .play-difficulty, .play-page[data-game="maze"] .play-difficulty {
+  background: var(--button-surface);
+  color: var(--lime);
+  border-color: var(--edge);
+}
+body:is([data-scene="word"], [data-scene="maze"]) :is(.round-button, .back-button, .game-tool, .chapter-button, .level-tile, .secondary-button) {
+  background-color: var(--button-surface);
+}
+body:is([data-scene="word"], [data-scene="maze"]) .chapter-button[aria-pressed="true"] { background-color: var(--lime); }
+body:is([data-scene="word"], [data-scene="maze"]) .level-tile[data-state="locked"] { background-color: var(--chapter-surface); border-color: var(--edge); }
+body:is([data-scene="word"], [data-scene="maze"]) .level-tile[data-state="cleared"] { background-color: #294332; }
+body:is([data-scene="word"], [data-scene="maze"]) .level-tile[data-state="played"] { border-style: dashed; }
+body:is([data-scene="word"], [data-scene="maze"]) :is(.chapter-list, .audio-setting) { background-color: var(--chapter-surface); border-color: var(--edge); }
+body:is([data-scene="word"], [data-scene="maze"]) #app-dialog { background-color: var(--scene-popover); border-color: var(--edge); }
+@media (hover: hover) {
+  body:is([data-scene="word"], [data-scene="maze"]) :is(.round-button, .back-button, .game-tool, .chapter-button, .level-tile, .secondary-button):hover:not(:disabled) {
+    filter: brightness(1.16);
+  }
+}
 .play-stage .metrics {
   padding: 0 3px 6px;
   display: flex;
@@ -428,6 +515,14 @@ h1, h2, p { margin: 0; }
 }
 .win-stamp .icon { width: 26px; height: 26px; }
 @keyframes stamp-in { from { opacity: .2; transform: rotate(-20deg) scale(.8); } }
+@media (min-width: 960px) {
+  .game-card { display: grid; grid-template-columns: 40% minmax(0, 1fr); min-height: 218px; }
+  .game-cover { height: 100%; min-height: 0; aspect-ratio: auto; }
+  .game-card-body { display: flex; flex-direction: column; justify-content: center; padding: 19px 20px; }
+  .game-card-title { font-size: clamp(29px, 3vw, 37px); }
+  .game-card-actions { gap: 7px; }
+  .game-card-actions > button { padding-inline: 11px; }
+}
 @media (max-width: 680px) {
   .app-header { padding: max(13px, env(safe-area-inset-top)) 16px 0; }
   .library { padding: 31px 16px 22px; }

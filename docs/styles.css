@@ -125,22 +125,22 @@ a:focus-visible { outline: 2px solid var(--lime); outline-offset: 5px; }
   display: flex;
   align-items: flex-start;
   overflow: hidden;
-  aspect-ratio: 585 / 980;
+  aspect-ratio: 585 / 1080;
   margin: 0;
   border: 1px solid;
   border-radius: 20px;
   box-shadow: 0 20px 42px #070f0bb3, 0 2px 5px #070f0b9c;
 }
 .game-shot img { width: 100%; height: auto; }
-.workshop-shot {
+.word-shot {
   z-index: 1;
-  border-color: #a17b51;
-  background: #342619;
+  border-color: #8682ab;
+  background: #202037;
   transform: translate(0, -9px) rotate(-8deg);
 }
-.color-shot {
+.maze-shot {
   border-color: #648c7f;
-  background: #11201d;
+  background: #273b28;
   transform: translate(-9px, 18px) rotate(9deg);
 }
 
@@ -155,15 +155,30 @@ a:focus-visible { outline: 2px solid var(--lime); outline-offset: 5px; }
 .game-list { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 22px); }
 .game-description {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   justify-items: start;
-  padding: clamp(20px, 2.8vw, 30px);
+  --card-padding: clamp(20px, 2.8vw, 30px);
+  padding: 0 var(--card-padding) var(--card-padding);
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 17px;
   background: #172720;
 }
 .workshop-description { --mode-accent: var(--honey); background: #27271e; border-color: #4d4838; }
 .color-description { --mode-accent: var(--mint); }
+.word-description { --mode-accent: #d4d2ff; background: #26263d; border-color: #474761; }
+.maze-description { --mode-accent: #e3e9a3; background: #293628; border-color: #485a40; }
+.game-illustration {
+  width: calc(100% + var(--card-padding) * 2);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 2.5;
+  margin: 0 calc(-1 * var(--card-padding)) var(--card-padding);
+  object-fit: cover;
+  object-position: center 52%;
+}
+.color-description .game-illustration { object-position: center 40%; }
+.maze-description .game-illustration { object-position: center 74%; }
 .game-description h3 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.7rem); letter-spacing: -.04em; }
 .game-description header p { margin: 4px 0 0; color: var(--mode-accent); font-weight: 650; font-size: .85rem; }
 .game-description > p { max-width: 42ch; margin: 14px 0 16px; color: var(--quiet); font-size: .95rem; line-height: 1.6; }

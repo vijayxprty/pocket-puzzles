@@ -1,0 +1,123 @@
+.goat-maze {
+  --maze-board-height: max(218px, calc(100svh - 329px));
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: min(100%, 468px, calc(var(--maze-board-height) * var(--maze-columns) / var(--maze-rows)));
+  margin-inline: auto;
+}
+
+.goat-field {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: var(--maze-columns) / var(--maze-rows);
+  isolation: isolate;
+  border: 1px solid #d8c594;
+  border-radius: clamp(10px, 3vw, 17px);
+  background: #b4c47f;
+  box-shadow: 0 3px 0 #2b492e, 0 6px 14px #0c231c70;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.goat-field:active { cursor: grabbing; }
+.goat-field:focus-visible, .goat-command:focus-visible {
+  outline: 3px solid #e6f2a3;
+  outline-offset: 3px;
+}
+
+.goat-terrain, .goat-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.goat-terrain { z-index: 0; }
+.goat-trail { z-index: 1; }
+
+.goat-avatar, .goat-hint {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.goat-avatar {
+  z-index: 3;
+  width: calc(100% / var(--maze-columns));
+  scale: 1;
+  transform-origin: center 72%;
+}
+
+.goat-avatar canvas { display: block; width: 100%; height: 100%; }
+
+.goat-hint {
+  z-index: 2;
+  width: calc(40% / var(--maze-columns));
+  clip-path: polygon(50% 3%, 100% 56%, 73% 56%, 73% 96%, 27% 96%, 27% 56%, 0 56%);
+  background: #563b24;
+}
+
+.goat-hint::after {
+  position: absolute;
+  inset: 16%;
+  clip-path: inherit;
+  background: #f9eda5;
+  content: '';
+}
+
+.goat-maze[data-phase="arrived"] .goat-avatar {
+  opacity: 0;
+  scale: .39;
+  transition: opacity 185ms ease-in 30ms, scale 225ms ease-in;
+}
+
+.goat-maze[data-phase="won"] .goat-avatar { opacity: 0; }
+
+.goat-commands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  justify-content: center;
+  gap: clamp(5px, 1.5vw, 9px);
+  width: min(100%, 270px);
+}
+
+.goat-command {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #60744d;
+  border-radius: 10px;
+  background: linear-gradient(#435a3c, #334934);
+  box-shadow: inset 0 1px #b5c79030, 0 2px 4px #142b1a36;
+  color: #fff5d1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.goat-command:active { background: #506c44; box-shadow: inset 0 2px 4px #232f22a0; }
+.goat-command:disabled { opacity: .55; cursor: default; }
+
+@media (hover: hover) {
+  .goat-command:not(:disabled):hover { background: #536e46; }
+}
+
+.goat-screen-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goat-maze[data-phase="arrived"] .goat-avatar { transition: none; }
+}
