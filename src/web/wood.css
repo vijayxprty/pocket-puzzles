@@ -1,0 +1,266 @@
+.wood-board {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 425px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid #d59d68;
+  border-radius: clamp(18px, 5vmin, 30px);
+  background:
+    repeating-linear-gradient(2deg, #64422209 0 1px, transparent 2px 5px, #fff3d12a 8px 9px, transparent 11px 18px),
+    repeating-linear-gradient(-1deg, #60401e10 0 1px, transparent 3px 11px, #6d401507 12px 20px, transparent 23px 31px),
+    radial-gradient(ellipse at 25% 10%, #f8ddb4, #ecd0a5 55%, #ddb384 100%);
+  box-shadow:
+    0 12px 22px #38221526,
+    0 4px 0 #b88356,
+    inset 0 1px 0 #fff8d9,
+    inset 0 0 0 5px #fff5d72b;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.wood-board::before {
+  position: absolute;
+  z-index: 0;
+  inset: 3.3%;
+  border: 1px solid #9d693944;
+  border-radius: 18px;
+  pointer-events: none;
+  content: "";
+}
+
+.wood-board::after {
+  position: absolute;
+  z-index: 0;
+  inset: 3.8%;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 4% 36%, #88532919 0 4%, transparent 5%),
+    radial-gradient(ellipse at 100% 72%, #915e2d1a 0 7%, transparent 8%),
+    linear-gradient(168deg, #fff4d500 10%, #fff2ce20 48%, #99674410 90%);
+  pointer-events: none;
+  content: "";
+}
+
+.wood-board [hidden] {
+  display: none;
+}
+
+.wood-hole {
+  position: absolute;
+  z-index: 1;
+  width: 5.35%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid #8c5635;
+  border-radius: 50%;
+  background: radial-gradient(circle at 63% 80%, #77452d, #482416 69%);
+  box-shadow: 0 1px 0 #fff2ccaa, inset 0 2px 4px #261409b5;
+  pointer-events: none;
+}
+
+.wood-piece {
+  --wood-finish: #af612b;
+  --wood-light: #d9954b;
+  --wood-edge: #80502d;
+  position: absolute;
+  height: 8.35%;
+  border-radius: 7% / 29%;
+  border: 1px solid var(--wood-edge);
+  transform-origin: 0 0;
+  background:
+    radial-gradient(ellipse at 30% 68%, #fff3bf35 0, transparent 46%),
+    repeating-linear-gradient(3deg, #1e261832 0 1px, transparent 2px 5px, #fcf4bf23 7px 8px, transparent 10px 12px),
+    linear-gradient(175deg, var(--wood-light), var(--wood-finish) 71%);
+  box-shadow:
+    0 4px 4px #461e1c33,
+    0 2px 0 var(--wood-edge),
+    inset 0 1px 0 #fff0c96b,
+    inset 0 -2px 2px #20191436;
+  pointer-events: none;
+}
+
+.wood-piece::after {
+  position: absolute;
+  inset: 11% 6%;
+  border: 1px solid #ffefc323;
+  border-radius: 100% 35% 80% 50%;
+  pointer-events: none;
+  content: "";
+}
+
+.wood-piece-slot {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  height: 64%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid #492a19a8;
+  border-radius: 50%;
+  background: radial-gradient(circle at 63% 70%, #805132, #4c2c1d 74%);
+  box-shadow: inset 0 2px 3px #1d1008a8, 0 1px 0 #ffeac274;
+  pointer-events: none;
+}
+
+.wood-piece--walnut {
+  --wood-finish: #794733;
+  --wood-light: #ae7353;
+  --wood-edge: #623b2b;
+}
+
+.wood-piece--teal {
+  --wood-finish: #326a65;
+  --wood-light: #609584;
+  --wood-edge: #324e43;
+}
+
+.wood-piece--tangerine {
+  --wood-finish: #b7604f;
+  --wood-light: #d78c70;
+  --wood-edge: #884a3d;
+}
+
+.wood-piece--olive {
+  --wood-finish: #686d3e;
+  --wood-light: #a1a066;
+  --wood-edge: #505330;
+}
+
+.wood-piece--indigo {
+  --wood-finish: #575983;
+  --wood-light: #8083a7;
+  --wood-edge: #444464;
+}
+
+.wood-point {
+  position: absolute;
+  z-index: 24;
+  width: 12.5%;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #5c351e;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wood-point::before,
+.wood-point::after {
+  position: absolute;
+  display: block;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.wood-point--bolt::before,
+.wood-carried-head {
+  width: 64%;
+  aspect-ratio: 1;
+  border: 1px solid #a46d33;
+  background: radial-gradient(circle at 30% 25%, #fff3c1, #eec987 80%);
+  box-shadow:
+    0 2px 0 #694022,
+    0 3px 5px #38201652,
+    inset 0 0 0 2px #fff5cf8c,
+    inset 0 -2px 2px #ca8b3fba;
+}
+
+.wood-point--bolt::after,
+.wood-carried-slot {
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(#5c351e, #5c351e) center / 25% 100% no-repeat,
+    linear-gradient(#5c351e, #5c351e) center / 100% 25% no-repeat;
+  filter: drop-shadow(0 1px 0 #ffefba);
+}
+
+.wood-point--bolt::after {
+  rotate: 45deg;
+}
+
+.wood-point--moving::before,
+.wood-point--moving::after {
+  visibility: hidden;
+}
+
+.wood-carried-shadow {
+  position: absolute;
+  z-index: 23;
+  width: 8%;
+  height: 3.7%;
+  border-radius: 50%;
+  background: #352213;
+  filter: blur(2.5px);
+  pointer-events: none;
+}
+
+.wood-carried-screw {
+  position: absolute;
+  z-index: 25;
+  width: 8%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.wood-carried-head {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 50%;
+}
+
+.wood-carried-slot {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 43.75%;
+}
+
+.wood-carried-shaft {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 32%;
+  height: 73%;
+  border: 1px solid #8d572c;
+  border-radius: 1px 1px 42% 42%;
+  transform: translateX(-50%);
+  clip-path: inset(0 0 100% 0);
+  background:
+    repeating-linear-gradient(-20deg, #643a1d 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #925222, #f5d391 54%, #b47738);
+  box-shadow: 1px 2px 3px #3e241a40;
+}
+
+.wood-point:focus-visible {
+  outline: 2px solid #174f4a;
+  outline-offset: -2px;
+}
+
+.wood-point[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #17665c;
+  background: #1060521f;
+}
+
+.wood-point--available {
+  outline: 1px dashed #205d526e;
+  outline-offset: -5px;
+  background: #eff9c92b;
+}
+
+.wood-point--hint {
+  box-shadow: inset 0 0 0 2px #17665c, inset 0 0 0 5px #faf3c295;
+}
+
