@@ -1,3 +1,8 @@
+.play-page[data-game="maze"] .play-stage {
+  /* Composite the maze and its surrounding controls together in Android WebView. */
+  transform: translateZ(0);
+}
+
 .goat-maze {
   --maze-board-height: max(218px, calc(100svh - 329px));
   display: grid;
@@ -12,7 +17,6 @@
   overflow: hidden;
   width: 100%;
   aspect-ratio: var(--maze-columns) / var(--maze-rows);
-  isolation: isolate;
   border: 1px solid #d8c594;
   border-radius: clamp(10px, 3vw, 17px);
   background: #b4c47f;
