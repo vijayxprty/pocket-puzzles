@@ -337,9 +337,15 @@
       noise(effects, time + 0.01, { length: 0.079, gain: 0.058, from: 1280, to: 640, attack: 0.004, pan });
     }
 
-    function goatHome(time) {
-      tone(effects, time, 392, { to: 493, length: 0.129, attack: 0.025, gain: 0.060, type: 'triangle' });
-      tone(effects, time + 0.096, 522, { to: 440, length: 0.175, attack: 0.028, gain: 0.067, type: 'triangle' });
+    function animalHome(time, animal) {
+      const notes = {
+        goat: [392, 493, 522, 440],
+        dog: [262, 185, 330, 220],
+        rabbit: [494, 660, 660, 784],
+        cat: [350, 523, 550, 392]
+      }[animal] ?? [392, 493, 522, 440];
+      tone(effects, time, notes[0], { to: notes[1], length: 0.129, attack: 0.025, gain: 0.060, type: 'triangle' });
+      tone(effects, time + 0.096, notes[2], { to: notes[3], length: 0.175, attack: 0.028, gain: 0.067, type: 'triangle' });
     }
 
     function pour(time, units, sorted, duration) {
@@ -401,7 +407,15 @@
         case 'goat-bump':
           noise(effects, time, { length: 0.13, gain: 0.092, from: 1600, to: 470, attack: 0.011 });
           break;
-        case 'goat-home': goatHome(time); break;
+        case 'goat-key':
+          bell(effects, time, hz(81), 0.088, -0.12);
+          bell(effects, time + 0.07, hz(86), 0.067, 0.12);
+          break;
+        case 'goat-gate':
+          mallet(effects, time, 262, 0.10);
+          mallet(effects, time + 0.06, 392, 0.073);
+          break;
+        case 'goat-home': animalHome(time, detail.animal); break;
         case 'invalid':
         case 'error':
           tone(effects, time, 225, { length: 0.15, gain: 0.065, attack: 0.014, to: 148, type: 'triangle' });

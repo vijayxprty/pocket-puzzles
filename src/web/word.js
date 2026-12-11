@@ -114,8 +114,7 @@
   const coordinate = (size, index) => ({ row: Math.floor(index / size), col: index % size });
   const lineKey = (from, to) => Math.min(from, to) + ":" + Math.max(from, to);
 
-  function pickWords(choices, config, random, first) {
-    if (first) return ["ROSE", "FERN", "TULIP", "IVY", "MOSS"];
+  function pickWords(choices, config, random) {
     const sorted = choices.filter((word) => word.length <= config.length && word.length >= 3)
       .map((word) => ({ word, score: random() * 11 + (config.count > 7 ? word.length * 0.58 : 0) }))
       .sort((a, b) => b.score - a.score);
@@ -195,16 +194,285 @@
     return { flat, placements };
   }
 
+  const openings = new Map([
+    [1, ["ATCRE", ["CAT", "ART", "TRACE"]]],
+    [3, ["NSETO", ["NET", "TONE", "STONE"]]],
+    [5, ["EPALR", ["EAR", "PEAR", "REAL", "PEARL"]]]
+  ]);
+  const commonTrailWords = ([
+    "ACE ACT AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE APT ARC ARE ARK ARM ART ASH ASK ATE AWE AXE",
+    "BAD BAG BAN BAT BAY BED BEE BEG BET BIB BIG BIN BIT BOG BOW BOX BOY BUD BUN BUS BUT BUY BYE",
+    "CAB CAN CAP CAR CAT CAW COB COD COG CON COO COP COT COW COY CRY CUB CUE CUP CUT",
+    "DAB DAD DAM DAY DEN DEW DID DIE DIG DIM DIN DIP DOC DOE DOG DOT DRY DUB DUE DUG DYE",
+    "EAR EAT EBB EEL EGG EGO ELF ELK ELM EMU END ERA EVE EWE EYE FAN FAR FAT FAX FED FEE FEN FEW",
+    "FIB FIG FIN FIT FIX FLY FOE FOG FOR FOX FRY FUN FUR GAB GAG GAP GAS GEL GEM GET GIG GOT GUM GUN GUT GUY",
+    "HAD HAM HAT HAY HEN HER HEW HEX HEY HID HIM HIP HIS HIT HOB HOG HOP HOT HOW HUB HUE HUG HUM HUT",
+    "ICE ICY ILL IMP INK INN ION IRE IVY JAB JAM JAR JAW JAY JET JEWEL JIG JOB JOG JOT JOY JUG JUT",
+    "KEG KEY KID KIN KIT LAB LAD LAG LAP LAW LAY LEA LED LEG LET LID LIE LIP LIT LOG LOT LOW LUG",
+    "MAD MAN MAP MAR MAT MAW MAY MEN MET MEW MID MIX MOB MOO MOP MOW MUD MUG NAG NAP NAY NET NEW NIB NIL NIP NOD NOR NOT NOW NUT",
+    "OAK OAR OAT ODD ODE OFF OIL OLD ONE ORE OUR OUT OWE OWL OWN PAD PAL PAN PAP PAR PAT PAW PAY",
+    "PEA PEG PEN PEP PET PEW PIE PIG PIN PIP PIT POD POP POT POW PRO PRY PUG PUN PUP PUT",
+    "RAG RAM RAN RAP RAT RAW RAY RED RIB RID RIG RIM RIP ROB ROD ROE ROT ROW RUB RUE RUG RUN RUT RYE",
+    "SAD SAG SAP SAT SAW SAY SEA SEE SET SEW SHY SIP SIR SIT SIX SKI SKY SLY SOB SOD SON SOW SOY SPA SPY SUB SUE SUM SUN",
+    "TAB TAG TAN TAP TAR TEA TEE TEN THE TIE TIN TIP TOE TON TOO TOP TOT TOW TOY TUB TUG TUN TWO",
+    "URN USE VAN VAT VET VIA VIE VOW WAD WAG WAN WAR WAS WAX WAY WEB WED WET WHO WHY WIG WIN WIT WOK WON WOO WOW WRY YAK YAM YAP YAW YEA YES YET YOU YUM ZAP ZEN ZIP ZOO",
+    "ABLE ACHE ACID ACME ACRE ADDS AGES AIDE AIMS AIRS ALAS ALSO ALTO AMEN AMID ANEW ANTE ANTS APES APEX AQUA ARCH AREA ARID ARMS ARTS ARUM ATOM AUNT AUTO AVER AVID AWAY AXLE",
+    "BAKE BALE BALK BALL BALM BAND BANE BANK BARE BARK BARN BASE BASH BASK BASS BATE BATH BEAD BEAK BEAM BEAN BEAR BEAT BEAU BEEN BEER BEET BELL BELT BEND BENT BERG BEST BETA BIAS BIDE BIKE BILL BIND BIRD BITE BITS BLED BLEW BLOB BLOC BLOT BLOW BLUE BLUR BOAR BOAT BODY BOLD BOLT BOND BONE BONY BOOK BOOM BOON BOOT BORE BORN BOSS BOTH BOUT BOWL BRAG BRAN BRAT BRAY BREW BRIM BROW BUCK BUDS BUFF BULB BULK BULL BUMP BUNK BUNT BUOY BURL BURN BURR BURY BUSH BUSK BUSY BUTT BUZZ",
+    "CAFE CAGE CAKE CALF CALL CALM CAME CAMP CANE CANS CAPE CARD CARE CARP CARS CART CASE CASH CASK CAST CATS CAVE CEDE CELL CENT CHAD CHAR CHAT CHEF CHEW CHIN CHIP CHIT CHOP CHOW CHUG CITE CITY CLAD CLAM CLAN CLAP CLAW CLAY CLIP CLOD CLOG CLOT CLUB CLUE COAL COAT COAX COBB COIL COIN COKE COLA COLD COLE COLT COMA COMB COME CONE COOK COOL COOP COPE COPY CORD CORE CORK CORM CORN COST COSY COVE CRAB CRAG CRAW CREW CRIB CROP CROW CUBE CUFF CULL CULT CURB CURD CURE CURL CUSP CUTE CZAR",
+    "DAIS DALE DAME DAMP DANE DARE DART DASH DATA DATE DAWN DAYS DAZE DEAD DEAF DEAL DEAN DEAR DECK DEED DEEM DEEP DEER DELL DEMO DENT DENY DESK DEWY DIAL DICE DIET DILL DIME DINE DING DINT DIRE DIRT DISC DISH DIVE DOCK DOES DOLE DOLL DOME DONE DOOM DOOR DOSE DOTE DOTH DOVE DOWN DOZE DRAB DRAG DRAW DREW DRIP DROP DRUM DUAL DUCK DUEL DUES DULL DUNE DUNG DUNK DUPE DUSK DUST DUTY",
+    "EACH EARL EARN EARS EASE EAST EASY EATS ECHO ECRU EDGE EELS EERY EGGS ELAN ELKS ELMS ELSE EMIT ENDS ENVY EPIC ERAS ERNE EVEN EVER EVES EXAM EXES EXIT EYED EYES",
+    "FACE FACT FADE FADS FAIL FAINT FAIR FAKE FALL FAME FANG FANS FARE FARM FAST FATE FAWN FAZE FEAR FEAT FEED FEEL FEET FELL FELT FEND FERN FEUD FIAT FIEF FIFE FILE FILL FILM FIND FINE FIRE FIRM FIRS FISH FIST FIVE FIZZ FLAG FLAN FLAP FLAT FLAW FLAX FLEA FLED FLEW FLIP FLIT FLOC FLOW FLUE FOAL FOAM FOCI FOGS FOIL FOLD FOLK FOND FONT FOOD FOOL FOOT FORD FORE FORK FORM FORT FOUL FOUR FOWL FRAY FREE FRET FROG FROM FUEL FULL FUME FUND FURL FURY FUSE FUZZ",
+    "GAIL GAIN GAIT GALA GALE GALL GAME GANG GAPE GARB GASH GASP GATE GAVE GAZE GEAR GELD GELS GELT GEMS GENE GERM GIFT GILD GILL GILT GIRD GIRL GIRT GIVE GLAD GLEE GLEN GLIB GLOB GLOW GLUE GNAT GNAW GOAD GOAL GOAT GOES GOLD GOLF GONE GONG GOOD GOOF GORE GOWN GRAM GRAN GRAY GREG GREW GREY GRID GRIM GRIN GRIP GRIT GROW GRUB GULF GULL GULP GUMS GURU GUSH GUST GYRO",
+    "HACK HAIL HAIR HALE HALF HALL HALO HALT HAMS HAND HANG HANK HARD HARE HARK HARM HARP HART HASH HASP HASTE HATE HAUL HAVE HAWK HAZE HEAD HEAL HEAP HEAR HEAT HEED HEEL HEFT HEIR HELD HELM HELP HEMP HENS HERB HERD HERE HERO HERS HEWN HICK HIDE HIGH HIKE HILL HILT HIND HINT HIRE HISS HIVE HOAX HOBO HOCK HOLD HOLE HOLM HOLY HOME HONE HONK HOOD HOOF HOOK HOOP HOOT HOPE HORN HOSE HOST HOUR HOWL HUFF HUGE HULK HULL HUMP HUNG HUNK HUNT HURL HURT HUSH HYMN",
+    "IBIS ICED ICON IDEA IDLE IDOL INCH INKS INKY INNS INTO IRIS IRON ISLE ITCH ITEM IOTA JADE JARS JAVA JAZZ JEAN JEER JEEP JELL JERK JEST JETS JIBE JIGS JILT JINX JIVE JOBS JOCK JOEL JOGS JOHN JOIN JOKE JOLT JOSH JOWL JOYS JUDO JUGS JUKE JUMP JUNE JUNK JURY JUST JUTE",
+    "KALE KEEL KEEN KEEP KEYS KHAN KICK KIDS KILN KILO KILT KIND KING KINK KISS KITE KITH KITS KIWI KNEE KNEW KNIT KNOB KNOT KNOW LACE LACK LACY LADE LADS LADY LAID LAIR LAKE LAMB LAME LAMP LAND LANE LAPS LARD LARK LASH LASS LAST LATE LAUD LAVA LAWN LAWS LEAD LEAF LEAK LEAL LEAN LEAP LEAS LEEK LEER LEFT LEND LENS LENT LESS LEVI LEVY LEWD LIAR LICE LICK LIDS LIED LIEN LIES LIEU LIFE LIFT LIKE LILT LILY LIMB LIME LIMP LINE LINK LINT LION LIPS LIRA LIST LITE LIVE LOAD LOAF LOAM LOAN LOBE LOCH LOCK LOFT LOGO LOGS LONE LONG LOOK LOOM LOON LOOP LOOT LORD LORE LORN LOSE LOSS LOST LOTS LOUD LOUR LOUT LOVE LUCE LUCK LUKE LULL LUMP LUNA LUNG LURE LURK LUSH LUTE LYNX",
+    "MACE MADE MAID MAIL MAIN MAKE MALE MALL MALT MAMA MANE MANY MARE MARK MARS MART MASH MASK MASS MAST MATE MATH MATS MAUL MAYO MAZE MEAD MEAL MEAN MEAT MEED MEEK MEET MELD MELL MELT MEMO MEND MENU MERE MESH MESS METE MEWS MICA MICE MILD MILE MILK MILL MIME MIND MINE MINK MINT MIRE MISS MIST MITE MOAN MOAT MOCK MODE MOLD MOLE MOLT MONK MOOD MOON MOOR MOOS MOOT MOPE MORE MORN MOSS MOTH MOVE MOWN MULE MULT MUMS MUSE MUSH MUST MUTE MYNA MYTH",
+    "NAAN NABS NAGS NAIL NAME NANS NAPE NAPS NARD NARY NAVY NEAP NEAR NEAT NECK NEED NEEM NEON NERD NESS NEST NETS NEWS NEWT NEXT NIBS NICE NICK NINE NIPS NITE NODE NODS NOEL NOIR NONE NOOK NOON NOPE NORM NOSE NOSY NOTE NOUN NUNS NUTS OAKS OARS OAST OATH OATS OBEY OBOE ODDS ODES ODOR OGLE OGRE OILS OILY OKAY OKRA OMEN OMIT ONCE ONES ONLY ONTO ONUS OOZE OPAL OPEN OPTS OPUS ORAL ORCA ORES OUST OUTS OUZO OVAL OVEN OVER OVUM OWED OWES OWLS OWNS OXEN OXER OYEZ",
+    "PACE PACK PACT PADS PAGE PAID PAIL PAIN PAIR PALE PALL PALM PALP PALS PANE PANG PANS PANT PAPA PARE PARK PART PASS PAST PATE PATH PATS PAUL PAVE PAWL PAWN PAWS PAYS PEAK PEAL PEAR PEAS PEAT PECK PEEK PEEL PEEP PEER PEEV PELT PEND PENS PEON PERK PERT PESO PEST PETS PEWS PHEW PICK PIER PIES PIGS PIKA PIKE PILE PILL PINE PING PINK PINS PINT PIPE PIPS PITH PITS PITY PLAN PLAT PLAY PLEA PLED PLOD PLOP PLOT PLOW PLOY PLUG PLUM PLUS POCK POEM POET POGO POKE POLE POLL POLO POLY POME POMP POND PONE PONG PONY POOD POOF POOL POOR POPE POPS PORE PORK PORT POSE POSH POST POSY POTS POUF POUR POUT PRAM PRAT PRAY PREP PREY PRIG PRIM PROD PROF PROM PROP PROW PUCE PUCK PUFF PUGS PUKE PULE PULL PULP PUMA PUMP PUNK PUNS PUNT PUNY PUPA PUPS PURE PURL PURR PUSH PUSS PUTS PUTT PYRE",
+    "QUAD QUAY QUID QUIN QUIP QUIT QUIZ RACE RACK RADE RAFT RAGA RAGE RAGS RAID RAIL RAIN RAJA RAKE RAMS RAMP RANG RANK RANT RAPS RAPT RARE RASH RASP RATE RATS RAVE RAYS RAZE READ REAL REAM REAP REAR RECK REDO REDS REED REEF REEL REIN REND RENT REPO REST RHEA RICE RICH RICK RIDE RIFE RIFF RIFT RILE RILL RIME RIMS RIND RING RINK RIOT RIPE RIPS RISE RISK RITE ROAD ROAM ROAN ROAR ROBE ROBS ROCK RODE RODS ROES ROIL ROLE ROLL ROMP ROOD ROOF ROOK ROOM ROOT ROPE ROSA ROSE ROSY ROTA ROTE ROTS ROUT ROVE ROWS RUBS RUBY RUCK RUDE RUED RUES RUFF RUGS RUIN RULE RULY RUMP RUNE RUNG RUNS RUNT RUSE RUSH RUST RUTS",
+    "SACK SACS SAGA SAGE SAGO SAID SAIL SAKE SALE SALT SAME SAND SANE SANG SANK SANS SARI SASH SATE SATS SAUL SAVE SAWN SAWS SAYS SCAB SCAD SCAG SCAM SCAN SCAR SCAT SCOT SCOW SCRY SCUD SCUM SEAL SEAM SEAR SEAS SEAT SECT SEED SEEK SEEM SEEN SEEP SEER SEES SELF SELL SEND SENT SERA SERE SERF SETS SEWN SEWS SHAD SHAG SHAM SHAW SHED SHIM SHIN SHIP SHOD SHOE SHOO SHOP SHOT SHOW SHUN SHUT SICK SIDE SIFT SIGH SIGN SILK SILL SILO SILT SINE SING SINK SINS SIPE SIPS SIRE SIRS SITE SITS SITU SIZE SKEW SKID SKIM SKIN SKIP SKIS SKIT SKUA SLAB SLAG SLAM SLAP SLAT SLAW SLAY SLED SLEW SLID SLIM SLIP SLIT SLOB SLOE SLOG SLOP SLOT SLOW SLUG SLUM SLUR SMOG SMUG SNAG SNAP SNIP SNIT SNOB SNOT SNOW SNUB SNUG SOAK SOAP SOAR SOBA SOCK SODA SODS SOFA SOFT SOIL SOLD SOLE SOLO SOME SONG SONS SOON SOOT SORE SORT SOUL SOUP SOUR SOWN SOWS SOYA SPAN SPAR SPAS SPAT SPAW SPAY SPEC SPEW SPIN SPIT SPOT SPUD SPUN SPUR STAB STAG STAR STAY STEM STEP STEW STIR STOA STOP STOW STUB STUD STUN SUCH SUDS SUED SUES SUET SUIT SULK SUMO SUMP SUMS SUNG SUNK SUNS SUPS SURE SURF SWAB SWAG SWAM SWAN SWAP SWAT SWAY SWIG SWIM SWUM SYNC",
+    "TABS TABU TACK TACO TACT TAGS TAIL TAKE TALE TALK TALL TAME TANG TANK TANS TAPE TAPS TARE TARN TARO TARP TART TART TASK TATS TAUT TAXI TEAK TEAL TEAM TEAR TEAS TEAT TEED TEEM TEEN TEES TELL TEMP TEND TENS TENT TERM TERN TEST TEXT THAN THAT THAW THEE THEM THEN THEY THIN THIS THOU THUD THUG THUS TICK TIDE TIDY TIED TIER TIES TIFF TILE TILL TILT TIME TINE TINS TINT TINY TIPS TIRE TIRO TISK TOAD TOED TOES TOFU TOGA TOGS TOIL TOLD TOLL TOMB TOME TONE TONG TONS TOOK TOOL TOOT TOPE TOPS TORE TORN TORS TOSS TOTE TOTS TOUR TOUT TOWN TOWS TOYS TRAM TRAP TRAY TREE TREK TRET TRIG TRIM TRIO TRIP TROD TROT TROY TRUE TUBA TUBE TUBS TUCK TUFA TUFF TUFT TUGS TULE TUNA TUNE TUNG TUNS TURF TURK TURN TUSK TUTS TWIG TWIN TWIT TWOS TYKE TYPE TYPO TYRE",
+    "UDON UGLY ULNA UMBR UMP UMSC UNDO UNIT UNTO UPON URGE URNS USED USER USES UTAH VAIN VALE VAMP VANE VANS VARY VASE VAST VATS VEAL VEER VEIL VEIN VELD VEND VENT VERB VERT VEST VETO VIBE VICE VIED VIES VIEW VILE VINE VINO VIOL VISA VISE VITA VIVA VIVO VOID VOLE VOLT VOTE VOWS",
+    "WADE WADI WADS WAFT WAGE WAGS WAIF WAIL WAIT WAKE WALE WALK WALL WAND WANE WANS WANT WARD WARE WARM WARN WARP WARS WARY WASH WASP WAST WATS WATT WAVE WAVY WAXY WAYS WEAK WEAL WEAN WEAR WEBS WEDS WEED WEEK WEEN WEEP WEFT WEIR WELD WELL WELT WEND WENT WEPT WERE WERT WEST WETS WHAT WHEE WHEN WHET WHEW WHEY WHIM WHIP WHIR WHIT WHIZ WHOM WHOP WICK WIDE WIFE WIGS WILD WILE WILL WILT WILY WIMP WIND WINE WING WINK WINS WINY WIPE WIRE WIRY WISE WISH WISP WIST WITH WITS WIVE WOKS WOLF WOMB WONK WONT WOOD WOOF WOOL WOOS WORD WORE WORK WORM WORN WORT WOVE WRAP WREN WRIT WYND",
+    "YACK YAFF YAKS YAMS YANG YANK YAPS YARD YARN YAUD YAWL YAWN YAWS YEAN YEAR YEAH YEAS YELL YELP YENS YETI YEW YEW YIPS YODE YOGA YOGI YOKE YOLK YORE YOUR YOWL YUCA YUCK YULE YURT ZANY ZAPS ZEAL ZEBU ZEDS ZEE ZEIN ZERO ZEST ZETA ZEUS ZINC ZING ZIPS ZITI ZITS ZOEA ZONE ZONK ZOOM ZOOS"
+  ].join(" ") + " " +
+    "ACTOR ACUTE ADAPT AGENT ALERT ALTER AMBLE ANGLE ANGER APPLE APRON ARISE ARMOR ASIDE ATLAS AWAKE AWARD " +
+    "BAKER BALER BALMY BARGE BASIL BATHE BEACH BEARD BEAST BEGIN BELOW BERRY BIRCH BLADE BLANK BLARE BLAST BLAZE BLEND " +
+    "BLINK BLOOM BLUSH BOARD BOAST BONES BOUND BRAIN BRAKE BRAND BRAVE BREAD BREAK BREED BRICK BRIDE BRING BROAD BROOM " +
+    "BRUSH BUILD BUNCH CABLE CANDY CANOE CAPER CARGO CAROL CARRY CRANE CARTS CATER CAUSE CEDAR CHAIN CHAIR CHALK CHARM CHASE " +
+    "CHEER CHESS CHEST CHIEF CHIME CHIPS CHORE CHURN CIDER CLEAR CLEFT CLERK CLICK CLIFF CLIMB CLOUD CLOVE COACH COAST COCOA " +
+    "COLOR COMET CORAL COUCH COUNT COURT COVER CRACK CRAFT CRANE CRATE CREAM CREST CRISP CROAK CROSS CROWN CRUMB CRUSH CURLY DAILY " +
+    "DANCE DAIRY DAISY DEALT DECAY DECOR DECoy DELTA DENSE DEPTH DINER DIVER DIZZY DODGE DONOR DOUBT DOUGH DRAFT DRAIN DRAMA " +
+    "DRANK DRAWN DREAM DRESS DRIED DRIFT DRILL DRINK DRIVE DROVE DUNES DWARF EAGER EAGLE EARLY EARTH EASEL EATEN EATER EIGHT " +
+    "ELBOW ELDER ELECT ELITE EMPTY ENTRY ERASE ERROR ESSAY EVENT EVERY EXACT EXCEL EXTRA FAINT FAIRY FALSE FANCY FARCE FEAST FENCE " +
+    "FERAL FETCH FIBER FIELD FIERY FINAL FIRST FIXED FIZZY FLACK FLAIR FLAKE FLAME FLANK FLARE FLASH FLEET FLESH FLIES FLOAT FLOCK " +
+    "FLOOD FLOOR FLOSS FLOUR FLOWN FLUID FLUNG FLUSH FOCUS FOLIO FOLLY FORCE FORGE FORTH FORTY FORUM FOUND FRAME FRANK FRESH FRONT " +
+    "FROST FRUIT FULLY GAUGE GECKO GENRE GHOST GIANT GIVEN GLADE GLAND GLARE GLASS GLAZE GLEAN GLIDE GLINT GLOBE GLOOM GLORY GLOVE " +
+    "GNOME GOING GOOSE GRACE GRADE GRAIN GRAND GRANT GRAPE GRAPH GRASP GRASS GRATE GRAVE GRAVY GRAZE GREAT GREED GREEN GREET GRILL " +
+    "GRIME GRIND GROOM GROVE GROWN GUARD GUESS GUEST GUIDE GUILD GUPPY HABIT HAIRY HANDY HAPPY HATCH HAVEN HAZEL HEART HEATH HEAVY " +
+    "HELLO HIKER HIPPO HOBBY HONEY HORSE HOTEL HOUSE HUMAN HUMID HUMOR HURRY HUSKY ICING IDEAL IMAGE INDEX INNER INPUT INTRO ISSUE " +
+    "IVORY JAUNT JEANS JELLY JEWEL JOINT JOKER JUICE JUICY JUMBO JUMPY KARAT KAYAK KEBAB KNEEL KNIFE KNOCK LABEL LABOR LANCE LARGE " +
+    "LARVA LATER LAUGH LAYER LEACH LEAFY LEANT LEARN LEASE LEASH LEAST LEAVE LEMON LEVEL LEVER LIGHT LILAC LINEN LIONS LITER LIVID " +
+    "LOCAL LODGE LOGIC LOOSE LOSER LOVER LOWER LOYAL LUCKY LUNAR LUNCH LYRIC MAGIC MAIZE MAJOR MAKER MANGO MANOR MAPLE MARCH MARRY " +
+    "MARSH MATCH MATEY MAXIM MAYBE MAYOR MEDIA MELON MERGE MERIT MERRY METAL METER MICRO MIDST MIGHT MINER MINOR MINUS MIXER MOCHA " +
+    "MODEL MOIST MOOSE MORAL MOSSY MOTOR MOTTO MOUNT MOUSE MOUTH MOVIE MOWER MUCUS MUMMY MUNCH MURAL MUSIC NAILS NASTY NAVAL NECTAR " +
+    "NEIGH NERVE NEVER NEWLY NICER NIGHT NINJA NOBLE NOISE NOISY NORTH NOTCH NOVEL NUDGE NURSE NYLON OASIS OCCUR OCEAN ODDLY OFTEN " +
+    "OLIVE ONION ONSET OPERA ORBIT ORDER ORGAN OTHER OTTER OUTER OVERT OWNER OXIDE OZONE PADDY PAINT PALER PANSY PAPER PARER PASTA " +
+    "PASTE PATCH PATIO PAUSE PAYER PEACE PEACH PEARL PECAN PEDAL PEEKS PENAL PENCE PENGUIN PENNY PERCH PETAL PHASE PHONE PHOTO PIANO " +
+    "PIECE PILOT PINCH PINEY PINKY PIOUS PITCH PIVOT PIXEL PIZZA PLACE PLAID PLAIN PLANE PLANK PLANT PLATE PLAZA PLEAD PLUCK PLUMB " +
+    "PLUME PLUMP PLUSH POACH POINT POLAR POLKA POLYP PONDS POPPY PORCH POTTY POUCH POUND POWER PRANK PRAWN PRESS PRICE PRICK PRIDE " +
+    "PRIME PRINT PRIOR PRISM PRIZE PROBE PRONE PROOF PROSE PROUD PROVE PRUNE PULSE PUNCH PUPIL PUPPY PUREE PURSE QUACK QUAIL QUART " +
+    "QUEEN QUERY QUEST QUEUE QUICK QUIET QUILT QUIRK QUITE QUOTA QUOTE RADAR RADIO RAINY RALLY RANCH RANGe RAPID RAREr RAVEN RAZOR " +
+    "REACH REACT READY REALM REBEL RECAP RECUT REEDY REFER REGAL REIGN RELAX RELAY RENEW REPAY REPLY RESET RESIN RETRO RHINO RHYME " +
+    "RIDGE RIFLE RIGHT RIGID RINSE RIPEN RISEN RISKY RIVAL RIVER ROACH ROAST ROBIN ROBOT ROCKY RODEO ROGUE ROOST ROOTS ROPEY ROTOR " +
+    "ROUGH ROUND ROUTE ROVER ROYAL RUGBY RULER RUMOR RURAL RUSTY SABLE SABRE SADLY SAFER SAINT SALAD SALLY SALON SALSA SALTY SANDY " +
+    "SANER SATIN SAUCE SAVOR SCALD SCALE SCALP SCARF SCARY SCENE SCENT SCOPE SCORE SCOUT SCRAP SCREW SEDAN SEEDS SEEDY SEIZE SENSE " +
+    "SERUM SEVEN SEVER SHACK SHADE SHADY SHAFT SHAKE SHAKY SHALL SHALT SHAME SHANK SHAPE SHARD SHARE SHARK SHARP SHAWL SHEAR SHEDS " +
+    "SHEEN SHEEP SHEER SHEET SHELF SHELL SHIFT SHINE SHINY SHIRE SHIRT SHOCK SHOES SHONE SHOOK SHOOT SHOPS SHORE SHORN SHORT SHOUT " +
+    "SHOWS SHOWY SHRUB SHRUG SHUCK SHUNT SHUSH SIEGE SIEVE SIGMA SIGHT SILKY SILLY SINCE SINEW SINGE SIXTH SIXTY SKATE SKIER SKIFF " +
+    "SKILL SKIMP SKIRT SKULL SKUNK SLACK SLAIN SLANG SLANT SLATE SLAVE SLEEK SLEEP SLEET SLEPT SLICE SLICK SLIDE SLIME SLIMY SLING " +
+    "SLINK SLOPE SLOTH SLUMP SMART SMASH SMEAR SMELL SMELT SMILE SMIRK SMOKE SMOKY SNACK SNAIL SNAKE SNEAK SNORE SNORT SNOUT SNOWY " +
+    "SOAPY SOBER SOCKS SOLAR SOLID SOLVE SONAR SONIC SORRY SOUND SOUTH SPACE SPADE SPARE SPARK SPAWN SPEAR SPECK SPEED SPELL SPELT " +
+    "SPEND SPENT SPICE SPICY SPIED SPIKE SPILL SPILT SPINE SPINY SPIRE SPLAT SPLIT SPOIL SPOKE SPOOF SPOOK SPOOL SPOON SPORE SPORT SPOUT " +
+    "SPRAY SPREE SPRIG SPUNK SQUAD SQUAT SQUID STACK STAFF STAGE STAID STAIN STAIR STAKE STALE STALK STALL STAMP STAND STARE STARK START " +
+    "STATE STAVE STEAD STEAK STEAL STEAM STEED STEEL STEEP STEER STEMS STERN STICK STIFF STILL STILT STING STINK STINT STOCK STOIC STOKE " +
+    "STOLE STOMP STONE STONY STOOD STOOL STOOP STORE STORK STORM STORY STOUT STOVE STRAP STRAW STRAY STRIP STRUM STRUT STUCK STUDY STUFF " +
+    "STUNG STUNK STUNT STYLE SUGAR SUITE SULKY SULLY SUNNY SUPER SURER SURGE SUSHI SWEAR SWEAT SWEEP SWEET SWELL SWEPT SWIFT SWILL SWINE " +
+    "SWING SWIRL SWISH SWOON SWOOP SWORD SWORE SWORN SYRUP TABLE TACIT TACKY TAFFY TAINT TAKEN TALEr TALKS TALON TANGO TANGY TAPAS TAPIR " +
+    "TARDY TAROT TASTE TASTY TATER TAUNT TAWNY TEACH TEARY TEASE TEETH TEMPO TENET TENOR TENSE TENTH TEPEE TERRA TESTS TESTY TEXAS TEXTS " +
+    "THANK THEFT THEIR THEME THERE THESE THICK THIEF THIGH THINE THINK THIRD THORN THOSE THREE THREW THROW THUMB THUMP THYME TIARA TIBIA " +
+    "TIDAL TIGER TIGHT TILDE TIMED TIMER TIMID TIPSY TIRED TITAN TITLE TOADS TOAST TODAY TODDY TOKEN TONAL TONGA TONIC TOOTH TOPAZ TOPIC " +
+    "TORCH TORSO TOTAL TOTEM TOUCH TOUGH TOWEL TOWER TOXIC TOXIN TRACE TRACK TRACT TRADE TRAIL TRAIN TRAIT TRAMP TRASH TRAWL TREAD TREAT " +
+    "TREES TREND TRIAD TRIAL TRIBE TRICE TRICK TRIED TRIPE TRITE TROLL TROOP TROPE TROUT TROVE TRUCE TRUCK TRULY TRUMP TRUNK TRUST TRUTH " +
+    "TUBAL TUBER TUFTS TULIP TULLE TUMOR TUNER TUNIC TURBO TUTOR TWANG TWEAK TWEED TWEET TWICE TWINE TWIRL TWIST TYING UDDER ULTRA UMBRA " +
+    "UNCLE UNCUT UNDER UNDID UNFIT UNIFY UNION UNITE UNITY UNLIT UNMET UNSET UNTIE UNTIL UNZIP UPPER UPSET URBAN URGED URINE USAGE USHER " +
+    "USING USUAL USURP UTTER VAGUE VALET VALID VALOR VALUE VALVE VAPID VAPOR VAULT VAUNT VEGAN VENOM VENTI VENUE VERGE VERSE VERVE VESTS " +
+    "VEXED VICAR VIDEO VIGIL VILLA VINYL VIOLA VIPER VIRAL VIRUS VISIT VISOR VISTA VITAL VIVID VIXEN VOCAL VODKA VOGUE VOICE VOILA VOMIT " +
+    "VOTER VOUCH VOWEL VYING WACKY WAFER WAGER WAGON WAIST WAIVE WALTZ WARTY WASTE WATCH WATER WAVER WAXEN WEARY WEAVE WEDGE WEEDY WEIGH " +
+    "WEIRD WELSH WHACK WHALE WHARF WHEAT WHEEL WHELP WHERE WHICH WHIFF WHILE WHINE WHINY WHIRL WHISK WHITE WHOLE WHOOP WHOSE WIDEN WIDER " +
+    "WIDOW WIDTH WIELD WIGHT WILLY WIMPY WINCE WINCH WINDY WISER WISPY WITCH WITTY WOKEN WOMAN WOMEN WOODY WOOLY WOOZY WORDY WORLD WORRY " +
+    "WORSE WORST WORTH WOULD WOUND WOVEN WRACK WRATH WREAK WRECK WREST WRING WRIST WRITE WRONG WROTE WRUNG WRYLY YACHT YEARN YEARS YEAST " +
+    "YIELD YODEL YOKEL YOUNG YOURS YOUTH ZEBRA ZESTY ZILCH ZINGY ZIPPY ZONAL"
+  );
+  const excludedTrailWords = new Set(("GUN GUT PAP CON WAR BEER COKE COMA CULT DUNG GORE GREG HOBO JACK JEER JERK JOEL JOHN JOSH " +
+    "GAIL LEVI LICE LEWD LUCE LUKE LOUR MANE MUCUS MUMMY MULT NARD NARY NESS NITE NOSY OBEY OUZO OXER OYEZ " +
+    "PAUL PEEV POOD POPE PRAT PRIG PROF PUKE PULE PUSS RADE RAGE RAGA RAJA REDS RECK REPO RICK RULY ROSA " +
+    "SCAG SCAM SCAT SCOT SCRY SCUD SCUM SERE SERF SHAW SHOD SHOOT SINS SIPE SITU SKUA SLAG SLUM SLUR SMOG " +
+    "SMUG SNIT SNOB SNOT SOBS SOD SPAT SPAW SPAY SPIT STOA STUB SUDS SUPS SYNC TABU TALEr TART TATS TAWNY " +
+    "TEAT TRET TISK TOPE TRIG TROY TUNG TURK TUTS TWIT UMBR UMP UMSC UNTO URNS UTAH VALE VELD VERT VILE " +
+    "VINO VITA VIVA VIVO WADI WAIF WALE WANS WARS WAST WATS WELT WERT WHIZ WHOP WIGHT WIST WIVE WOMB WONK " +
+    "WOO WORT WYND YACK YAFF YANG YAUD YEAN YEAH YENS YODE ZEE ZEIN ZEUS ZITI ZITS ZOEA " +
+    "NASTY LOSER POTTY TAINT SLAVE THUG THEFT RIFLE PRICK TEXAS TONGA TUMOR URINE USURP VENOM VIRUS VODKA VOMIT " +
+    "WELSH WHACK WHINE WHOOP WIMPY WRATH YEARN ZILCH").toUpperCase().split(" "));
+  const trailDictionary = [...new Set(commonTrailWords.toUpperCase().split(" ").concat(themes.flatMap(([, words]) => words)))]
+    .filter((word) => word.length >= 3 && word.length <= 8 && !excludedTrailWords.has(word))
+    .map((word) => ({ word, mask: letterMask(word), repeats: repeatedLetters(word) }));
+  const starterWords = new Set((
+    "ACE AGE AID AIM AIR ALL ANT APE ARC ARM ART ASH ASK ATE AWE AXE BAG BAD BAT BAY BED BEE BET BIG BIN BIT BOG BOW BOX BOY BUD BUN BUS BUY BYE " +
+    "CAB CAN CAP CAR CAT COG COB COP COT COW CRY CUB CUE CUP CUT DAB DAD DAM DAY DEN DEW DIE DIG DIM DIP DOC DOE DOG DOT DRY DUE DUG DYE " +
+    "EAR EAT EEL EGG ELF ELK ELM EMU END ERA EVE EWE EYE FAN FAR FAT FAX FED FEE FEW FIG FIN FIT FIX FLY FOE FOG FOX FRY FUN FUR " +
+    "GAP GAS GEL GEM GET GIG GUM HAM HAT HAY HEN HER HEY HID HIP HIT HOG HOP HOT HUB HUE HUG HUM HUT ICE ICY INK INN ION IVY " +
+    "JAM JAR JAW JAY JET JIG JOB JOT JOY JUG KEG KEY KID KIN KIT LAB LAD LAG LAP LAW LAY LED LEG LET LID LIE LIP LIT LOG LOT LOW " +
+    "MAD MAN MAP MAT MAY MEN MET MIX MOO MOP MOW MUD MUG NAP NET NEW NOD NOT NOW NUT OAK OAR OAT ODD ODE OFF OIL OLD ONE ORE OUT " +
+    "OWE OWL OWN PAD PAL PAN PAT PAW PAY PEA PEG PEN PET PIE PIG PIN PIT POD POP POT PRY PUG PUN PUP PUT RAG RAM RAN RAP RAT RAW RAY RED " +
+    "RIB RID RIM RIP ROB ROD ROT ROW RUB RUG RUN RYE SAD SAG SAP SAT SAW SAY SEA SEE SET SEW SHY SIP SIR SIT SIX SKI SKY SLY SOB SON SOW " +
+    "SOY SPA SPY SUB SUM SUN TAB TAG TAN TAP TAR TEA TEE TEN TIE TIN TIP TOE TON TOO TOP TOT TOW TOY TUB TUG TWO URN USE VAN VAT VET " +
+    "VOW WAG WAS WAX WAY WEB WED WET WHO WHY WIG WIN WIT WOK WON WOW YAK YAM YAP YEA YES YET YOU YUM ZAP ZIP ZOO " +
+    "AREA ARCH ARID ATOM AUNT AUTO AWAY AXLE BAKE BALE BALL BALM BAND BANK BARE BARK BARN BASE BASK BASS BATH BEAD BEAK BEAM BEAN BEAR " +
+    "BEAT BEET BELL BELT BEND BENT BEST BETA BIAS BIKE BILL BIND BIRD BITE BLEW BLOB BLOT BLOW BLUE BLUR BOAR BOAT BODY BOLD BOLT BOND " +
+    "BONE BOOK BOOM BOOT BORE BORN BOSS BOTH BOWL BRAG BRAN BREW BRIM BROW BUCK BUFF BULB BULK BULL BUMP BUNK BUOY BURN BURY BUSH BUSY BUZZ " +
+    "CAFE CAGE CAKE CALF CALL CALM CAME CAMP CANE CAPE CARD CARE CARP CART CASE CASH CAST CAVE CELL CENT CHAR CHAT CHEF CHEW CHIN CHIP CHOP " +
+    "CHUG CITY CLAD CLAM CLAN CLAP CLAW CLAY CLIP CLOG CLUB CLUE COAL COAT COAX COIL COIN COLD COLT COMB COME CONE COOK COOL COOP COPE COPY CORD " +
+    "CORE CORK CORN COST COSY COVE CRAB CRAG CREW CRIB CROP CROW CUBE CUFF CURB CURD CURE CURL CUTE DAMP DARE DART DASH DATA DATE DAWN DAYS " +
+    "DAZE DEAD DEAL DEAN DEAR DECK DEED DEEP DEER DELL DEMO DENT DENY DESK DEWY DIAL DICE DIET DILL DIME DINE DING DIRE DIRT DISC DISH DIVE DOCK " +
+    "DOLE DOLL DOME DONE DOOR DOSE DOTE DOVE DOWN DOZE DRAB DRAG DRAW DREW DRIP DROP DRUM DUAL DUCK DUEL DULL DUNE DUNK DUSK DUST DUTY EACH " +
+    "EARN EASE EAST EASY ECHO EDGE EELS EGGS ELSE EMIT EVEN EVER EXAM EXIT EYES FACE FACT FADE FAIL FAIR FAKE FALL FAME FANG FANS FARE FARM FAST FATE " +
+    "FAWN FAZE FEAR FEAT FEED FEEL FEET FELL FELT FERN FEUD FIFE FILE FILL FILM FIND FINE FIRE FIRM FISH FIST FIVE FIZZ FLAG FLAN FLAP FLAT FLAW " +
+    "FLAX FLEA FLED FLEW FLIP FLOW FOAL FOAM FOIL FOLD FOLK FOND FONT FOOD FOOL FOOT FORD FORE FORK FORM FORT FOUR FOWL FRAY FREE FRET FROG FUEL " +
+    "FULL FUME FUND FURL FURY FUSE FUZZ GAIN GAIT GALA GALE GALL GAME GANG GAPE GARB GASH GASP GATE GAVE GAZE GEAR GELD GEMS GENE GERM GIFT " +
+    "GILL GIRL GIVE GLAD GLEE GLEN GLOB GLOW GLUE GNAT GNAW GOAL GOAT GOES GOLD GOLF GONE GONG GOOD GOOF GOWN GRAM GRAY GREW GREY GRID GRIM " +
+    "GRIN GRIP GRIT GROW GRUB GULF GULL GULP GURU GUSH GUST GYRO HACK HAIL HAIR HALF HALL HALO HALT HAND HANG HARD HARE HARK HARM HARP HASH " +
+    "HAUL HAWK HAZE HEAD HEAL HEAP HEAR HEAT HEED HEEL HEFT HEIR HELD HELM HELP HERB HERD HERE HERO HEWN HIDE HIGH HIKE HILL HINT HIRE HISS " +
+    "HIVE HOAX HOLD HOLE HOLY HOME HONE HONK HOOD HOOF HOOK HOOP HOOT HOPE HORN HOSE HOST HOUR HOWL HUFF HUGE HULL HUMP HUNG HUNT HURL HURT HUSH " +
+    "HYMN IBIS ICED ICON IDEA IDLE IDOL INCH INKY IRIS IRON ISLE ITCH ITEM JADE JARS JAZZ JEAN JEST JINX JIVE JOIN JOKE JOLT JOWL JUDO JUMP " +
+    "JUNE JUNK JURY JUST JUTE KALE KEEL KEEN KEEP KEYS KICK KIDS KILN KILO KILT KIND KING KISS KITE KITS KIWI KNEE KNEW KNIT KNOB KNOT KNOW " +
+    "LACE LACK LACY LADY LAID LAIR LAKE LAMB LAME LAMP LAND LANE LARD LARK LASH LAST LATE LAVA LAWN LEAD LEAF LEAK LEAN LEAP LEEK LEFT LEND " +
+    "LENS LENT LESS LEVY LICE LICK LIDS LIED LIES LIFE LIFT LIKE LILY LIMB LIME LIMP LINE LINK LINT LION LIPS LIST LIVE LOAD LOAF LOAM LOAN LOBE " +
+    "LOCK LOFT LOGO LOGS LONE LONG LOOK LOOM LOON LOOP LOOT LORD LORE LOSE LOSS LOST LOUD LOVE LUCK LULL LUMP LUNG LURE LURK LUSH LUTE LYNX " +
+    "LACE MACE MADE MAID MAIL MAIN MAKE MALL MALT MAMA MANE MANY MARE MARK MART MASH MASK MASS MAST MATE MATH MATS MAUL MAYO MAZE MEAL MEAN " +
+    "MEAT MEEK MEET MELD MELT MEMO MEND MENU MERE MESH MESS MICE MILD MILE MILK MILL MIME MIND MINE MINK MINT MISS MIST MITE MOAN MOAT " +
+    "MOCK MODE MOLD MOLE MOLT MONK MOOD MOON MOOR MOPS MORE MORN MOSS MOTH MOVE MOWN MULE MUSE MUSH MUST MUTE MYTH NAAN NAIL NAME NAPE NAPS " +
+    "NAVY NEAR NEAT NECK NEED NEEM NEON NERD NEST NETS NEWS NEWT NEXT NIBS NICE NICK NINE NODE NONE NOOK NOON NOPE NORM NOSE NOTE NOUN NUTS " +
+    "OAKS OARS OATH OATS OBOE ODDS ODES ODOR OGLE OGRE OILS OILY OKAY OKRA OMEN OMIT ONCE ONES ONLY ONTO OOZE OPAL OPEN OPTS OPUS ORCA OUST OVAL " +
+    "OVEN OVER OWED OWES OWLS OWNS OXEN PACE PACK PACT PADS PAGE PAID PAIL PAIN PAIR PALE PALM PANE PANG PANS PANT PAPA PARE PARK PART PASS " +
+    "PAST PATH PATS PAVE PAWN PAWS PAYS PEAK PEAL PEAR PEAS PEAT PECK PEEK PEEL PEEP PEER PELT PENS PEON PERK PERT PEST PHEW PICK PIER PIES PIGS " +
+    "PIKE PILE PILL PINE PING PINK PINS PINT PIPE PIPS PITY PLAN PLAY PLEA PLED PLOD PLOP PLOT PLOW PLOY PLUG PLUM PLUS POEM POET POGO POKE " +
+    "POLE POLL POLO POMP POND PONG PONY POOL POOR POPS PORE PORK PORT POSE POSH POST POSY POTS POUR POUT PRAM PRAY PREP PREY PRIM PROD PROM " +
+    "PROP PROW PUCE PUCK PUFF PUGS PULL PULP PUMA PUMP PUNK PUNS PUNT PUNY PUPA PUPS PURE PURL PURR PUSH PUTS PUTT PYRE"
+  ).split(" "));
+  const everydayTrailWords = new Set(themes.flatMap(([, words]) => words));
+  const bases = trailDictionary.filter(({ word }) => word.length >= 4);
+  const trailBoards = new Map();
+  const usedRacks = new Set();
+  let trailBuilt = -1;
+
+  function letterMask(word) {
+    let mask = 0;
+    for (const letter of word) mask |= 1 << (letter.charCodeAt(0) - 65);
+    return mask;
+  }
+
+  function repeatedLetters(word) {
+    const repeats = [];
+    let seen = 0;
+    for (const letter of word) {
+      const bit = 1 << (letter.charCodeAt(0) - 65);
+      if (seen & bit) repeats.push(letter);
+      seen |= bit;
+    }
+    return repeats;
+  }
+
+  function mix(items, random) {
+    const order = [...items];
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const next = Math.floor(random() * (i + 1));
+      [order[i], order[next]] = [order[next], order[i]];
+    }
+    return order;
+  }
+
+  function trailRules(level) {
+    if (level <= 125) return [5, 3, 3, 2];
+    if (level <= 275) return [5, 4, 3, 2];
+    if (level <= 500) return [6, 4, 3, 2];
+    if (level <= 750) return [6, 5, 3, 3];
+    if (level <= 1000) return [7, 5, 4, 3];
+    if (level <= 1250) return [7, 6, 4, 3];
+    if (level <= 1500) return [7, 7, 4, 4];
+    if (level <= 1725) return [8, 7, 4, 4];
+    return [8, 8, 4, 5];
+  }
+
+  function buildTrail(level) {
+    const opening = openings.get(level);
+    const random = seed(level + 19071);
+    const [size, count, shortest, longCount] = trailRules(level);
+    const sources = bases.filter(({ word }) => word.length >= size - 2 && word.length <= size);
+    for (let attempt = 0; attempt < 1600; attempt += 1) {
+      const base = sources[Math.floor(random() * sources.length)].word;
+      const chosen = random() < .55 ? base : [...base].slice(0, Math.max(4, base.length - 1)).join("");
+      let rack = chosen;
+      while (rack.length < size) rack += alphabet[Math.floor(random() * alphabet.length)];
+      if (opening) rack = opening[0];
+      const key = [...rack].sort().join("");
+      if (usedRacks.has(key)) continue;
+      const mask = letterMask(rack);
+      const repeated = repeatedLetters(rack);
+      const eligible = [];
+      for (const { word, mask: required, repeats } of trailDictionary) {
+        if (word.length > rack.length || (required & mask) !== required || repeats.length > repeated.length) continue;
+        const available = [...repeated];
+        if (repeats.some((letter) => {
+          const index = available.indexOf(letter);
+          if (index < 0) return true;
+          available.splice(index, 1);
+          return false;
+        })) continue;
+        eligible.push(word);
+      }
+      const possible = eligible.filter((word) => word.length >= shortest && (level > 500 ||
+        word.length >= 5 || starterWords.has(word) || everydayTrailWords.has(word)));
+      const upper = Math.max(...possible.map((word) => word.length));
+      if (!opening && (possible.length < count + 1 || upper < size - 1)) continue;
+      const shuffled = mix(possible, random);
+      const selected = shuffled.filter((word) => word.length >= Math.min(size - 1, shortest + 1)).slice(0, longCount);
+      if (!opening && selected.length < longCount) continue;
+      const longWord = shuffled.find((word) => word.length === upper);
+      if (!opening && !selected.includes(longWord)) selected[0] = longWord;
+      for (const word of shuffled) {
+        if (selected.length === count) break;
+        if (!selected.includes(word) && !selected.some((pick) => pick.startsWith(word) || word.startsWith(pick))) selected.push(word);
+      }
+      if (!opening && selected.length < count) continue;
+      const words = opening ? opening[1] : selected.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+      const letters = opening ? [...rack] : mix(rack, random);
+      usedRacks.add(key);
+      return { level, mode: "trail", letters, words: words.map((text) => {
+        const unused = letters.map((letter, index) => ({ letter, index }));
+        const nodes = [...text].map((letter) => unused.splice(unused.findIndex((part) => part.letter === letter), 1)[0].index);
+        return { text, nodes };
+      }), bonus: eligible.filter((word) => !words.includes(word)) };
+    }
+    throw new Error("Could not make Letter Trail level " + level);
+  }
+
+  function getTrail(level) {
+    while (trailBuilt < level) {
+      const next = trailBuilt + 2;
+      trailBoards.set(next, buildTrail(next));
+      trailBuilt = next;
+    }
+    const board = trailBoards.get(level);
+    return {
+      ...board,
+      letters: [...board.letters],
+      words: board.words.map(({ text, nodes }) => ({ text, nodes: [...nodes] })),
+      bonus: [...board.bonus]
+    };
+  }
+
   function getLevel(level) {
     if (!Number.isInteger(level) || level < 1 || level > COUNT) throw new RangeError("No Word Hunt level " + level);
+    if (level % 2) return getTrail(level);
     const random = seed(level);
-    const config = rules(level);
+    const config = level === 4 ? { ...rules(level), reach: 3 } : rules(level);
     const { size, reach, count } = config;
     // Rotate the starting point each cycle while preserving a different topic at the next level.
     const pass = Math.floor((level - 1) / themes.length);
     const [theme, choices] = themes[(level - 1 + pass * 11) % themes.length];
     for (let attempt = 0; attempt < 55; attempt += 1) {
-      const wanted = pickWords(choices, config, random, level === 1);
+      const wanted = pickWords(choices, config, random);
       if (wanted.length !== count) continue;
       const plan = arrange(wanted, config, random);
       if (!plan) continue;
@@ -214,7 +482,7 @@
         if (forbidden.some((word) => locate(flat, size, word).size)) continue;
         const grid = Array.from({ length: size }, (_, row) => flat.slice(row * size, (row + 1) * size));
         return {
-          level, size, theme, directions: directions.slice(0, reach),
+          level, mode: "search", size, theme, directions: directions.slice(0, reach),
           grid, words: wanted.map((text) => ({ text, cells: plan.placements.get(text) }))
         };
       }
@@ -222,7 +490,7 @@
     throw new Error("Could not make Word Hunt level " + level + " (" + theme + ")");
   }
 
-  const instructions = "Drag across a word or tap its first and last letters.";
+  const instructions = "Find each word. Drag across it or tap its two ends.";
   const inkColors = 6;
 
   function element(tag, className, content) {
@@ -233,14 +501,21 @@
   }
 
   function mount(container, options = {}) {
-    const { level, size, theme, grid, words } = getLevel(options.level);
+    const board = getLevel(options.level);
+    return board.mode === "trail" ? mountTrail(container, options, board) : mountSearch(container, options, board);
+  }
+
+  function mountSearch(container, options, board) {
+    const { level, size, theme, grid, words } = board;
     const { onMove, onSolved, onWin, onStatus, sound } = options;
-    const root = element("section", "word-hunt");
+    const root = element("section", "word-hunt word-hunt--search");
+    root.dataset.mode = "search";
     const puzzle = element("div", "word-board");
     const matrix = element("div", "word-grid");
     const notes = element("div", "word-notes");
     const header = element("div", "word-heading");
     const title = element("h2", "word-theme", theme);
+    const mode = element("p", "word-mode", "Word search");
     const count = element("span", "word-found-count");
     const targets = element("ul", "word-targets");
     const ink = element("div", "word-ink-layer");
@@ -323,7 +598,7 @@
     });
 
     header.append(title, count);
-    notes.append(header, targets);
+    notes.append(mode, header, targets);
     puzzle.append(ink, matrix);
     root.append(notes, puzzle);
     container.replaceChildren(root);
@@ -627,6 +902,407 @@
       setPaused(paused) {
         held = paused;
         if (held) {
+          cancelPointer();
+          window.clearTimeout(finish);
+          finish = 0;
+        } else {
+          finishAfterInk();
+        }
+      },
+      destroy() {
+        window.clearTimeout(finish);
+        cancelPointer();
+        root.remove();
+      }
+    };
+  }
+
+  const trailInstructions = "Drag through the dots to spell a word, or tap letters then Build word.";
+
+  function mountTrail(container, options, board) {
+    const { onMove, onSolved, onWin, onStatus, sound } = options;
+    const { level, letters, words, bonus } = board;
+    const root = element("section", "word-hunt word-hunt--trail");
+    const notes = element("div", "word-notes");
+    const header = element("div", "word-heading");
+    const title = element("h2", "word-theme", "Letter trail");
+    const count = element("span", "word-found-count");
+    const targets = element("ul", "word-trail-targets");
+    const controls = element("div", "word-trail-play");
+    const wheel = element("div", "word-wheel");
+    const path = element("div", "word-trail-path");
+    const draft = element("p", "word-form");
+    const actions = element("div", "word-trail-actions");
+    const undoLetter = element("button", "word-backspace", "Delete letter");
+    const submit = element("button", "word-submit", "Build word");
+    const highlights = new Set();
+    const history = [];
+    const bonusFound = new Set();
+    const positions = letters.map((_, index) => {
+      const angle = (index / letters.length - .25) * Math.PI * 2;
+      return { x: 50 + Math.cos(angle) * 34, y: 50 + Math.sin(angle) * 34 };
+    });
+    let chosen = [];
+    let pointer = null;
+    let focusIndex = 0;
+    let paused = false;
+    let complete = false;
+    let winSent = false;
+    let finish = 0;
+    let hover = null;
+
+    root.dataset.mode = "trail";
+    root.dataset.letters = letters.length;
+    title.id = "word-trail-title-" + level;
+    root.setAttribute("aria-labelledby", title.id);
+    wheel.setAttribute("role", "group");
+    wheel.setAttribute("aria-label", "Letter dots. Use arrow keys to move between dots, and press Enter to add a letter.");
+    path.setAttribute("aria-hidden", "true");
+    wheel.append(path);
+    draft.setAttribute("aria-label", "Selected letters");
+    draft.setAttribute("aria-live", "polite");
+    undoLetter.type = "button";
+    submit.type = "button";
+    undoLetter.addEventListener("click", deleteLetter);
+    submit.addEventListener("click", buildWord);
+    targets.setAttribute("aria-label", "Words to build");
+
+    const dots = letters.map((letter, index) => {
+      const dot = element("button", "word-dot", letter);
+      dot.type = "button";
+      dot.tabIndex = index === 0 ? 0 : -1;
+      dot.dataset.index = index;
+      dot.dataset.letter = letter;
+      dot.style.left = positions[index].x + "%";
+      dot.style.top = positions[index].y + "%";
+      dot.setAttribute("aria-label", letter + ", dot " + (index + 1));
+      dot.setAttribute("aria-pressed", "false");
+      wheel.append(dot);
+      return dot;
+    });
+
+    const entries = words.map(({ text, nodes }, index) => {
+      const item = element("li", "word-target word-trail-target");
+      item.dataset.word = text;
+      item.dataset.found = "false";
+      item.style.setProperty("--word-ink", "var(--word-ink-" + (index % inkColors) + ")");
+      const slots = [...text].map(() => {
+        const slot = element("span", "word-trail-slot");
+        slot.setAttribute("aria-hidden", "true");
+        item.append(slot);
+        return slot;
+      });
+      targets.append(item);
+      return { text, nodes, item, slots, initial: level <= 500 ? 1 : 0, revealed: level <= 500 ? 1 : 0 };
+    });
+    const entryByText = new Map(entries.map((entry) => [entry.text, entry]));
+    const strokes = letters.map(() => {
+      const stroke = element("span", "word-trail-link");
+      stroke.hidden = true;
+      path.append(stroke);
+      return stroke;
+    });
+
+    header.append(title, count);
+    notes.append(header, targets);
+    actions.append(undoLetter, submit);
+    controls.append(wheel, draft, actions);
+    root.append(notes, controls);
+    container.replaceChildren(root);
+    renderTargets();
+    updateCount();
+    renderDraft();
+    onStatus?.(trailInstructions);
+
+    function updateCount() {
+      count.textContent = history.length + " of " + words.length + " found";
+      onMove?.(history.length);
+    }
+
+    function renderTargets() {
+      for (const entry of entries) {
+        const { text, item, slots, revealed } = entry;
+        const found = history.includes(entry);
+        item.dataset.found = String(found);
+        item.setAttribute("aria-label", found ? text + ", found" : text.length + " letters" +
+          (revealed ? ", begins " + [...text.slice(0, revealed)].join(", ") : ""));
+        slots.forEach((slot, index) => { slot.textContent = found || index < revealed ? text[index] : ""; });
+      }
+    }
+
+    function link(stroke, start, end) {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      stroke.hidden = false;
+      stroke.style.left = start.x + "%";
+      stroke.style.top = start.y + "%";
+      stroke.style.width = Math.hypot(dx, dy) + "%";
+      stroke.style.transform = "translateY(-50%) rotate(" + Math.atan2(dy, dx) + "rad)";
+    }
+
+    function paintPath() {
+      strokes.forEach((stroke, index) => {
+        const from = chosen[index];
+        const to = chosen[index + 1];
+        stroke.classList.toggle("word-trail-link--tail", to === undefined);
+        if (from !== undefined && to !== undefined) link(stroke, positions[from], positions[to]);
+        else if (from !== undefined && hover) link(stroke, positions[from], hover);
+        else stroke.hidden = true;
+      });
+    }
+
+    function renderDraft() {
+      dots.forEach((dot, index) => {
+        const rank = chosen.indexOf(index);
+        dot.dataset.selected = String(rank >= 0);
+        dot.setAttribute("aria-pressed", String(rank >= 0));
+      });
+      draft.textContent = chosen.length ? chosen.map((index) => letters[index]).join("") : "Your word";
+      draft.dataset.active = String(chosen.length > 0);
+      undoLetter.disabled = !chosen.length || complete;
+      submit.disabled = chosen.length < 3 || complete;
+      paintPath();
+    }
+
+    function clearGuides() {
+      for (const dot of highlights) dot.classList.remove("word-dot--hint");
+      highlights.clear();
+      for (const entry of entries) entry.item.classList.remove("word-trail-target--hint");
+    }
+
+    function focusDot(index, focus = false) {
+      dots[focusIndex].tabIndex = -1;
+      focusIndex = index;
+      dots[index].tabIndex = 0;
+      if (focus) dots[index].focus({ preventScroll: true });
+    }
+
+    function extend(index) {
+      if (index === chosen.at(-2)) {
+        chosen.pop();
+      } else if (!chosen.includes(index)) {
+        if (!chosen.length) sound?.("word-start");
+        chosen.push(index);
+      }
+      renderDraft();
+    }
+
+    function deleteLetter() {
+      if (paused || complete) return;
+      chosen.pop();
+      renderDraft();
+    }
+
+    function finishAfterInk() {
+      if (!complete || finish || paused || winSent) return;
+      const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 330;
+      finish = window.setTimeout(() => {
+        finish = 0;
+        if (!complete || paused) return;
+        winSent = true;
+        onWin?.(history.length);
+      }, duration);
+    }
+
+    function buildWord() {
+      if (paused || complete || !chosen.length) return;
+      const text = chosen.map((index) => letters[index]).join("");
+      const entry = entryByText.get(text);
+      chosen = [];
+      hover = null;
+      clearGuides();
+      if (history.includes(entry) || bonusFound.has(text)) {
+        onStatus?.(text + " is already found.");
+      } else if (entry) {
+        history.push(entry);
+        complete = history.length === words.length;
+        renderTargets();
+        updateCount();
+        sound?.("word-found", { units: text.length });
+        onStatus?.(complete ? "You built every word!" : text + " found.");
+        if (complete) {
+          onSolved?.(history.length);
+          finishAfterInk();
+        }
+      } else if (bonus.includes(text)) {
+        bonusFound.add(text);
+        sound?.("word-found", { units: text.length });
+        onStatus?.(text + " is a bonus word.");
+      } else {
+        sound?.("invalid");
+        onStatus?.(text.length < 3 ? "Choose at least three letters." : "Try a word that fits one of the blanks.");
+      }
+      renderDraft();
+      if (!pointer && (document.activeElement === submit || document.activeElement === undoLetter)) focusDot(focusIndex, true);
+    }
+
+    function localPoint(event) {
+      const bounds = wheel.getBoundingClientRect();
+      return { x: (event.clientX - bounds.left) / bounds.width * 100, y: (event.clientY - bounds.top) / bounds.height * 100 };
+    }
+
+    function hitDot(from, to) {
+      const radius = dots[0].offsetWidth / wheel.offsetWidth * 42;
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const length = dx * dx + dy * dy;
+      return positions.flatMap(({ x, y }, index) => {
+        if (index === chosen.at(-1)) return [];
+        const fraction = length ? Math.max(0, Math.min(1, ((x - from.x) * dx + (y - from.y) * dy) / length)) : 0;
+        const gap = Math.hypot(x - from.x - fraction * dx, y - from.y - fraction * dy);
+        return gap <= radius ? [{ index, fraction }] : [];
+      }).sort((a, b) => a.fraction - b.fraction);
+    }
+
+    function startPointer(event) {
+      const dot = event.target.closest(".word-dot");
+      if (!dot || paused || complete || pointer || !event.isPrimary || event.button !== 0) return;
+      const index = Number(dot.dataset.index);
+      pointer = { id: event.pointerId, index, initial: localPoint(event), before: [...chosen], moved: false };
+      pointer.previous = pointer.initial;
+      wheel.setPointerCapture(pointer.id);
+      focusDot(index);
+      extend(index);
+    }
+
+    function movePointer(event) {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      const next = localPoint(event);
+      if (!pointer.moved) {
+        const distance = Math.hypot(next.x - pointer.initial.x, next.y - pointer.initial.y);
+        if (distance < 5) return;
+        chosen = [pointer.index];
+        pointer.moved = true;
+      }
+      const crossed = hitDot(pointer.previous, next);
+      pointer.previous = next;
+      hover = next;
+      for (const { index } of crossed) extend(index);
+      renderDraft();
+    }
+
+    function clearPointer() {
+      if (!pointer) return;
+      const { id } = pointer;
+      pointer = null;
+      hover = null;
+      if (wheel.hasPointerCapture(id)) wheel.releasePointerCapture(id);
+    }
+
+    function endPointer(event) {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      movePointer(event);
+      const { moved } = pointer;
+      clearPointer();
+      if (moved && chosen.length >= 3) buildWord();
+      else renderDraft();
+    }
+
+    function cancelPointer(event) {
+      if (!pointer || (event && pointer.id !== event.pointerId)) return;
+      chosen = pointer.before;
+      clearPointer();
+      renderDraft();
+    }
+
+    wheel.addEventListener("pointerdown", startPointer);
+    wheel.addEventListener("pointermove", movePointer);
+    wheel.addEventListener("pointerup", endPointer);
+    wheel.addEventListener("pointercancel", cancelPointer);
+    wheel.addEventListener("lostpointercapture", cancelPointer);
+    wheel.addEventListener("focusin", (event) => {
+      const dot = event.target.closest(".word-dot");
+      if (dot) focusDot(Number(dot.dataset.index));
+    });
+    wheel.addEventListener("click", (event) => {
+      const dot = event.target.closest(".word-dot");
+      if (dot && !paused && !complete && event.detail === 0) extend(Number(dot.dataset.index));
+    });
+
+    root.addEventListener("keydown", (event) => {
+      if (paused || complete) return;
+      if (event.key === "Backspace" && chosen.length) {
+        event.preventDefault();
+        deleteLetter();
+      } else if (event.key === "Escape" && chosen.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        chosen = [];
+        renderDraft();
+      } else if (event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      } else if (/^[a-z]$/i.test(event.key)) {
+        const index = letters.findIndex((letter, candidate) => letter === event.key.toUpperCase() && !chosen.includes(candidate));
+        if (index >= 0) {
+          event.preventDefault();
+          focusDot(index, true);
+          extend(index);
+        }
+      } else if (event.key === "Enter" && event.shiftKey && chosen.length >= 3) {
+        event.preventDefault();
+        buildWord();
+      } else if (event.target.closest(".word-dot") && /^Arrow/.test(event.key)) {
+        event.preventDefault();
+        const stride = ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1;
+        focusDot((focusIndex + stride + letters.length) % letters.length, true);
+      }
+    });
+
+    return {
+      undo() {
+        if (paused || complete || !history.length) return;
+        cancelPointer();
+        clearGuides();
+        chosen = [];
+        history.pop();
+        renderTargets();
+        renderDraft();
+        updateCount();
+        onStatus?.(trailInstructions);
+        sound?.("undo");
+      },
+      restart() {
+        window.clearTimeout(finish);
+        finish = 0;
+        complete = false;
+        winSent = false;
+        cancelPointer();
+        clearGuides();
+        chosen = [];
+        history.length = 0;
+        bonusFound.clear();
+        entries.forEach((entry) => { entry.revealed = entry.initial; });
+        renderTargets();
+        renderDraft();
+        updateCount();
+        onStatus?.(trailInstructions);
+        sound?.("restart");
+      },
+      hint() {
+        if (paused || complete) return;
+        cancelPointer();
+        clearGuides();
+        const remaining = entries.filter((entry) => !history.includes(entry));
+        const prefix = chosen.map((index) => letters[index]).join("");
+        const matching = remaining.find(({ text }) => prefix && text.startsWith(prefix) && text.length > prefix.length);
+        const entry = matching || remaining.find(({ text, revealed }) => revealed < text.length) || remaining[0];
+        if (!matching) chosen = [];
+        entry.revealed = Math.min(entry.text.length, Math.max(entry.revealed + 1, chosen.length + 1));
+        const nextLetter = entry.text[chosen.length];
+        dots.forEach((dot, index) => {
+          if (letters[index] !== nextLetter || chosen.includes(index)) return;
+          highlights.add(dot);
+          dot.classList.add("word-dot--hint");
+        });
+        entry.item.classList.add("word-trail-target--hint");
+        renderTargets();
+        renderDraft();
+        onStatus?.(entry.text.length + " letters. Follow " + [...entry.text.slice(0, entry.revealed)].join(", ") + ".");
+        sound?.("hint");
+      },
+      setPaused(value) {
+        paused = value;
+        if (paused) {
           cancelPointer();
           window.clearTimeout(finish);
           finish = 0;

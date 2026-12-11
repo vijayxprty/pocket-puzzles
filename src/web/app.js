@@ -10,6 +10,7 @@
   const formatNumber = (number) => numberFormat.format(number);
   const STORAGE_KEY = 'pocket-puzzles.v1';
   const WOOD_LEVEL_ORDER = 2;
+  const CATALOG_REVISION = 1;
   const previousWoodLevels = /* WOOD_LEVEL_MIGRATION */ {};
   const library = {
     wood: {
@@ -26,24 +27,27 @@
     },
     color: {
       name: 'Color Sorting',
+      refreshedLevels: true,
       cover: 'DATA_COLOR_COVER',
-      description: 'Pour, match, and clear every tube.',
+      description: 'Sort increasingly tangled layers in glass jars.',
       help: 'Tap a tube to lift it, then tap another to pour. The destination needs room and must be empty or have the same color on top. If it can’t take the pour, the lifted tube returns to its place. Fill each color’s own tube to win.'
     },
     word: {
       name: 'Word Hunt',
+      refreshedLevels: true,
       moveUnit: 'word',
       cover: 'DATA_WORD_COVER',
-      description: 'Find the words hidden in each letter grid.',
+      description: 'Connect letter dots or find words in a grid.',
       tierEnds: [500, 1250, 2000],
-      help: 'Drag from the first letter to the last, or tap the two ends of a word. Start with rows and columns. Later puzzles add diagonal and backward words. Find every word in the list to clear the level.'
+      help: 'In Letter Trail, drag through letter dots to spell a word, or tap the letters and choose Build word. In Word Search, drag across the word or tap its two ends. Find every target word to clear the level.'
     },
     maze: {
-      name: 'Goat Home',
+      name: 'Animal Trails',
+      refreshedLevels: true,
       moveUnit: 'step',
       cover: 'DATA_MAZE_COVER',
-      description: 'Guide a little goat through the hedges.',
-      help: 'Swipe or use the arrows to guide the goat. Tap an open tile in the same row or column to walk straight to it. Hedges block the way. Follow the paths to the barn.'
+      description: 'Guide goats, dogs, rabbits, and cats home.',
+      help: 'Swipe, tap a tile in the same row or column, or use the arrows to move. On gated trails, collect each matching key before crossing its gate. Guide the animal to its shelter to clear the maze.'
     }
   };
   const games = Object.keys(library);
@@ -114,10 +118,11 @@
       const key = progressKey(game);
       const maxLevel = levelCount(game);
       const validLevel = (level) => Number.isInteger(level) && level >= 1 && level <= maxLevel;
+      const revised = library[game].refreshedLevels && !(saved.catalogRevision >= CATALOG_REVISION);
       clears[key] = Object.fromEntries(Object.entries(saved[key] || {}).filter(
         ([level, moves]) => /^[1-9]\d*$/.test(level) && validLevel(Number(level)) &&
-          Number.isSafeInteger(moves) && moves > 0
-      ));
+          (moves === null || Number.isSafeInteger(moves) && moves > 0)
+      ).map(([level, moves]) => [level, revised ? null : moves]));
       const savedLevels = saved.played?.[key];
       played[key] = Array.isArray(savedLevels) ? [...new Set(savedLevels.filter(validLevel))] : [];
     }
@@ -131,7 +136,7 @@
         ([level, moves]) => [previousWoodLevels[level] ?? level, moves]
       ));
     }
-    return { ...clears, played, audio, woodLevelOrder: WOOD_LEVEL_ORDER };
+    return { ...clears, played, audio, woodLevelOrder: WOOD_LEVEL_ORDER, catalogRevision: CATALOG_REVISION };
   }
 
   const progress = readProgress();
@@ -176,35 +181,34 @@
     return formatNumber(moves) + ' ' + unit + (moves === 1 ? '' : 's');
   }
 
-  function unlockedThrough(game) {
+  function unlockedThrough(game, tier) {
     const clears = records(game);
-    const max = levelCount(game);
-    let last = BATCH_SIZE;
-    while (last < max && clears[last]) last += BATCH_SIZE;
+    let last = tier.first + BATCH_SIZE - 1;
+    while (last < tier.last && clears[last] !== undefined) last += BATCH_SIZE;
     return last;
   }
 
-  function canPlay(game, level, last = unlockedThrough(game)) {
+  function canPlay(game, level, last = unlockedThrough(game, difficultyTier(game, level))) {
     // Older versions allowed playing out of order. Keep those clears available for replay.
-    return level <= last || Boolean(records(game)[level]);
+    return level <= last || records(game)[level] !== undefined;
   }
 
   function recordPlayed(game, level) {
     const played = playedLevels(game);
-    if (records(game)[level] || played.includes(level)) return;
+    if (records(game)[level] !== undefined || played.includes(level)) return;
     played.push(level);
     saveProgress();
   }
 
-  function nextLevel(game) {
+  function nextLevel(game, tier = difficultyTiers(game)[0]) {
     const clears = records(game);
-    const last = unlockedThrough(game);
+    const last = unlockedThrough(game, tier);
     const first = last - BATCH_SIZE + 1;
     for (let level = first; level <= last; level += 1) {
-      if (!clears[level]) return level;
+      if (clears[level] === undefined) return level;
     }
-    for (let level = 1; level < first; level += 1) {
-      if (!clears[level]) return level;
+    for (let level = tier.first; level < first; level += 1) {
+      if (clears[level] === undefined) return level;
     }
     return last;
   }
@@ -303,20 +307,24 @@
 
   function card(game, data) {
     const cleared = completion(game);
-    const level = nextLevel(game);
     const max = levelCount(game);
-    const playLabel = (cleared < max ? 'Play level ' : 'Replay level ') + formatNumber(level);
+    const modes = difficultyTiers(game).map((tier) => {
+      const level = nextLevel(game, tier);
+      const label = data.name + ', ' + (records(game)[level] === undefined ? 'play ' : 'replay ') +
+        tier.name + ' level ' + formatNumber(level);
+      return '<button type="button" class="card-mode" data-route="' + game + '/' + level +
+        '" aria-label="' + label + '">' + tier.name + '</button>';
+    }).join('');
     return '<article class="game-card game-card--' + game + '">' +
       '<img class="game-cover" src="' + data.cover + '" alt="" width="1200" height="800">' +
       '<div class="game-card-body"><h2 class="game-card-title">' + data.name + '</h2>' +
       '<p class="game-description">' + data.description + '</p>' +
       '<div class="game-card-progress"><div class="progress-track" aria-hidden="true">' +
       '<div class="progress-fill" style="width:' + cleared / max * 100 + '%"></div></div>' +
-      '<p class="progress-caption">' + formatNumber(cleared) + ' / ' + formatNumber(max) + ' cleared</p></div>' +
-      '<div class="game-card-actions"><button type="button" class="primary-button" data-route="' + game + '/' + level +
-      '" aria-label="' + data.name + ', ' + playLabel + '">' + icon('play') + playLabel + '</button>' +
-      '<button type="button" class="secondary-button" data-route="' + game + '/levels" aria-label="' + data.name + ' levels">' +
-      icon('grid') + 'Levels</button></div></div></article>';
+      '<div class="card-progress-details"><p class="progress-caption">' + formatNumber(cleared) + ' / ' + formatNumber(max) +
+      ' cleared</p><button type="button" class="card-levels" data-route="' + game + '/levels" aria-label="' + data.name + ' levels">' +
+      icon('grid') + 'Levels</button></div></div>' +
+      '<div class="game-card-actions" role="group" aria-label="Play ' + data.name + ' by difficulty">' + modes + '</div></div></article>';
   }
 
   function renderHome() {
@@ -339,7 +347,7 @@
   function tierButtons(game, current) {
     return '<div class="difficulty-list" role="group" aria-label="' + library[game].name + ' difficulty">' +
       difficultyTiers(game).map((tier) => '<button type="button" class="chapter-button difficulty-button" data-difficulty="' + tier.name +
-        '" data-route="' + game + '/levels/' + Math.ceil(tier.first / CHAPTER_SIZE) + '" aria-pressed="' + (tier.name === current.name) + '">' +
+        '" data-route="' + game + '/levels/' + Math.ceil(nextLevel(game, tier) / CHAPTER_SIZE) + '" aria-pressed="' + (tier.name === current.name) + '">' +
         '<strong>' + tier.name + '</strong><small>' + formatNumber(tier.first) + '–' + formatNumber(tier.last) + '</small></button>').join('') + '</div>';
   }
 
@@ -353,9 +361,10 @@
 
   function levelTile(game, level, chosen, last) {
     const best = records(game)[level];
-    const attempted = !best && playedLevels(game).includes(level);
+    const cleared = best !== undefined;
+    const attempted = !cleared && playedLevels(game).includes(level);
     const locked = !canPlay(game, level, last);
-    const state = best ? 'Cleared' : locked ? 'Locked' : attempted ? 'Played' : '';
+    const state = cleared ? 'Cleared' : locked ? 'Locked' : attempted ? 'Played' : '';
     const label = 'Level ' + level + (state ? ', ' + state.toLowerCase() : '') +
       (best ? (game === 'word' ? ', ' : ', best ') + scoreLabel(game, best) : '');
     return '<button type="button" class="level-tile" data-route="' + game + '/' + level + '" data-state="' +
@@ -392,24 +401,24 @@
     const first = (chapter - 1) * CHAPTER_SIZE + 1;
     const tier = difficultyTier(game, first);
     const clears = records(game);
-    const last = unlockedThrough(game);
+    const last = unlockedThrough(game, tier);
     const chapterLevels = Array.from({ length: CHAPTER_SIZE }, (_, index) => first + index);
     const playable = chapterLevels.filter((level) => canPlay(game, level, last));
-    const recommended = nextLevel(game);
-    const chosen = playable.includes(recommended) ? recommended : playable.find((level) => !clears[level]) ?? playable[0];
+    const recommended = nextLevel(game, tier);
+    const chosen = playable.includes(recommended) ? recommended : playable.find((level) => clears[level] === undefined) ?? playable[0];
     main.className = gameTheme(game) === 'wood' ? 'level-page level-page--wood' : 'level-page';
     main.dataset.game = gameTheme(game);
     const batches = Array.from({ length: CHAPTER_SIZE / BATCH_SIZE }, (_, index) => {
       const start = first + index * BATCH_SIZE;
       const end = start + BATCH_SIZE - 1;
       const group = chapterLevels.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE);
-      const count = group.filter((level) => clears[level]).length;
+      const count = group.filter((level) => clears[level] !== undefined).length;
       const hint = start > last ? 'Clear Level ' + formatNumber(start - 1) + ' to unlock' : count + ' / ' + BATCH_SIZE + ' cleared';
       return '<section class="level-batch"><div class="level-batch-heading"><h3>' + formatNumber(start) + '–' + formatNumber(end) +
         '</h3><span>' + hint + '</span></div><div class="level-grid">' + group.map((level) => levelTile(game, level, chosen, last)).join('') + '</div></section>';
     }).join('');
     const play = chosen === undefined ? '' : '<button type="button" class="primary-button" data-route="' + game + '/' + chosen + '">' +
-      icon('play') + (clears[chosen] ? 'Replay ' : 'Play ') + formatNumber(chosen) + '</button>';
+      icon('play') + (clears[chosen] === undefined ? 'Play ' : 'Replay ') + formatNumber(chosen) + '</button>';
     const lockNotice = lockedLevel ? '<p class="level-unlock-note" role="status">Level ' + formatNumber(lockedLevel) +
       ' is locked. Clear Level ' + formatNumber(last) + ' to unlock Levels ' + formatNumber(last + 1) + '–' +
       formatNumber(last + BATCH_SIZE) + '.</p>' : '';
@@ -466,16 +475,22 @@
   function recordLevel(game, level, moves) {
     const clears = records(game);
     const previousBest = clears[level];
-    const before = unlockedThrough(game);
+    const tier = difficultyTier(game, level);
+    const before = unlockedThrough(game, tier);
     clears[level] = Math.min(previousBest ?? moves, moves);
-    const after = unlockedThrough(game);
+    const after = unlockedThrough(game, tier);
     saveProgress();
     main.querySelector('#best-moves').textContent = clears[level];
-    return { previousBest, clearedAll: completion(game) === levelCount(game) && !previousBest, unlocked: after > before ? [before + 1, after] : null };
+    return {
+      previousBest,
+      clearedAll: completion(game) === levelCount(game) && previousBest === undefined,
+      unlocked: after > before ? [before + 1, after] : null
+    };
   }
 
   function nextAfterWin(game, level) {
-    return level < levelCount(game) && canPlay(game, level + 1) ? level + 1 : null;
+    const tier = difficultyTier(game, level);
+    return level < tier.last && canPlay(game, level + 1, unlockedThrough(game, tier)) ? level + 1 : null;
   }
 
   function winLevel(game, level, moves, { previousBest, clearedAll, unlocked }) {
@@ -517,9 +532,14 @@
     main.dataset.game = gameTheme(game);
     const tier = difficultyTier(game, level);
     const title = '<h1>Level ' + formatNumber(level) + '</h1>';
-    const difficulty = '<span class="play-difficulty">' + tier.name + '</span>';
+    const difficulty = '<button type="button" class="play-difficulty" data-route="' + game + '/levels/' +
+      Math.ceil(level / CHAPTER_SIZE) + '" aria-label="Change difficulty, current ' + tier.name + '">' +
+      tier.name + icon('back') + '</button>';
+    const workshop = game === 'wood' && globalThis.WorkshopLevels?.get(level);
+    const pattern = workshop ? '<span class="workshop-pattern" aria-label="' + workshop.title + ', ' +
+      workshop.pieces.length + ' planks">' + workshop.title + '<small>' + workshop.pieces.length + ' planks</small></span>' : '';
     const stage = '<div class="play-stage"><div class="metrics"' + (game === 'word' ? ' hidden' : '') + '><span>' +
-      (game === 'maze' ? 'Steps' : 'Moves') + '<strong id="move-count">0</strong></span>' +
+      (game === 'maze' ? 'Steps' : 'Moves') + '<strong id="move-count">0</strong></span>' + pattern +
       '<span>Best<strong id="best-moves">' + (records(game)[level] || '–') + '</strong></span></div>' +
       '<div class="game-board" id="game-board" aria-label="' + library[game].name + ' game board"></div>' +
       '<div class="play-status" id="play-status" role="status" aria-live="polite"></div></div>';

@@ -6,11 +6,11 @@ Pocket Puzzles brings four games and 2,800 levels together for Android and the w
 
 ## Playing
 
-- **Wood Screw** has 200 Workshop levels and 200 Classic levels. Move screws to free wooden planks.
-- **Color Sorting** has 200 levels. Pour colored liquid until every color has a tube of its own.
-- **Word Hunt** has 2,000 themed word searches. Drag across the letters or tap the ends of a word.
-- **Goat Home** has 200 mazes. Swipe, tap along an open path, or use the directional controls to guide the goat to its barn.
-- Each collection offers Easy, Medium, and Hard difficulty. Clear the fifth level in a group to unlock the next five.
+- **Wood Screw** has 200 Workshop levels and 200 Classic levels. Move screws to free wooden planks. Hard Workshop boards start with 22 planks.
+- **Color Sorting** has 200 levels. Sort liquid in larger sets of jars with increasingly mixed layers.
+- **Word Hunt** has 2,000 levels with two ways to play. Connect the letters on a wheel in Letter Trail or find hidden words in Word Search.
+- **Animal Trails** has 200 mazes. Guide goats, dogs, rabbits, and cats home. Collect keys and open gates on harder trails.
+- You can start Easy, Medium, or Hard immediately in every collection. Within each difficulty, clear the fifth level in a group to unlock the next five.
 - Your best scores and unlocked levels are saved on the device or in the browser you play on.
 
 The Android download works on Android 8.0 and later. The [latest release](https://github.com/vijayxprty/pocket-puzzles/releases/latest) also has the standalone browser file, which you can save and open offline.

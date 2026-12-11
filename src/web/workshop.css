@@ -66,8 +66,8 @@
 }
 
 .workshop-title .play-difficulty {
-  display: inline-block;
   margin-top: 6px;
+  min-height: 23px;
   padding: 2px 8px 3px;
   color: #f9dbb0;
   background: #21181199;
@@ -104,6 +104,17 @@
   padding: 0 4px 7px;
   color: #efddc5;
   font-size: 12px;
+}
+.workshop-pattern {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--bench-brass);
+  font-weight: 760;
+}
+.workshop-pattern small { color: var(--bench-muted); font-size: 10px; font-weight: 620; }
+@media (max-width: 360px), (orientation: landscape) and (max-height: 540px) {
+  .workshop-pattern small { display: none; }
 }
 
 .workshop-play .play-status {

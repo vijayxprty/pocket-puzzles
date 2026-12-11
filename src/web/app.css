@@ -176,8 +176,35 @@ h1, h2, p { margin: 0; }
 .game-card-progress { margin-top: 17px; }
 .progress-track { height: 5px; border-radius: 99px; overflow: hidden; background: #f7f8e01e; }
 .progress-fill { height: 100%; border-radius: inherit; background: var(--card-accent, var(--lime)); }
-.progress-caption { padding-top: 7px; font-size: 12px; font-weight: 620; color: var(--card-muted); }
-.game-card-actions { display: flex; gap: 9px; margin-top: 15px; }
+.card-progress-details { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 1px; }
+.progress-caption { font-size: 12px; font-weight: 620; color: var(--card-muted); }
+.card-levels {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 1px 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--card-accent);
+  font-size: 12px;
+  font-weight: 740;
+}
+.card-levels .icon { width: 13px; height: 13px; }
+.game-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.card-mode {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px;
+  border: 1px solid var(--card-border);
+  border-radius: 11px;
+  background: #ffffff0a;
+  color: var(--card-accent);
+  font-size: 13px;
+  font-weight: 760;
+}
+.card-mode:hover { color: var(--ink); background: var(--card-accent); border-color: var(--card-accent); }
+.card-levels:hover { text-decoration: underline; text-underline-offset: .2em; }
 .primary-button, .secondary-button {
   min-height: 46px;
   padding: 0 17px;
@@ -188,11 +215,7 @@ h1, h2, p { margin: 0; }
   letter-spacing: -.015em;
 }
 .primary-button { background: var(--lime); border-color: var(--lime); color: var(--ink); }
-.game-card .primary-button { border-color: var(--card-accent); background: var(--card-accent); }
-.game-card .secondary-button { border-color: var(--card-border); background: #ffffff09; }
 .primary-button:hover { filter: brightness(1.075); }
-.game-card .primary-button { flex: 1 1 auto; }
-.game-card .secondary-button { flex: 0 0 auto; }
 .primary-button .icon, .secondary-button .icon, .back-button .icon { width: 17px; height: 17px; }
 .level-page {
   max-width: 700px;
@@ -329,6 +352,11 @@ h1, h2, p { margin: 0; }
 .play-heading p { font-size: 13px; font-weight: 750; color: var(--game-accent); }
 .play-category { display: flex; align-items: center; gap: 7px; }
 .play-difficulty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 28px;
   padding: 2px 7px;
   border: 1px solid #695641;
   border-radius: 7px;
@@ -337,6 +365,8 @@ h1, h2, p { margin: 0; }
   font-size: 11px;
   font-weight: 700;
 }
+.play-difficulty .icon { width: 12px; height: 12px; transform: rotate(-90deg); }
+.play-difficulty:hover { filter: brightness(1.22); }
 .play-heading h1 { font-size: clamp(37px, 7.5vw, 58px); font-weight: 800; line-height: 1; letter-spacing: -.051em; }
 .play-page { --game-accent: #f7c88e; }
 .play-page[data-game="color"] { --game-accent: #b4efdc; }
@@ -353,6 +383,11 @@ h1, h2, p { margin: 0; }
   box-shadow: 0 12px 30px #07140e49;
 }
 .play-page[data-game="color"] .play-stage { background: radial-gradient(ellipse at 50% 39%, #264940 0%, #1d3630 62%, #192f29 100%); }
+.play-page[data-game="color"] .play-difficulty {
+  color: #c5f4e1;
+  border-color: #527b6f;
+  background: #29493f;
+}
 body[data-scene="word"] {
   --lime: #d4d2ff;
   --ring: #e5e4ff;
@@ -520,8 +555,6 @@ body:is([data-scene="word"], [data-scene="maze"]) #app-dialog { background-color
   .game-cover { height: 100%; min-height: 0; aspect-ratio: auto; }
   .game-card-body { display: flex; flex-direction: column; justify-content: center; padding: 19px 20px; }
   .game-card-title { font-size: clamp(29px, 3vw, 37px); }
-  .game-card-actions { gap: 7px; }
-  .game-card-actions > button { padding-inline: 11px; }
 }
 @media (max-width: 680px) {
   .app-header { padding: max(13px, env(safe-area-inset-top)) 16px 0; }
@@ -537,10 +570,9 @@ body:is([data-scene="word"], [data-scene="maze"]) #app-dialog { background-color
   .game-card-title { font-size: clamp(24px, 6vw, 35px); }
   .game-description { margin-top: 4px; font-size: 12px; }
   .game-card-progress { margin-top: 11px; }
-  .progress-caption { padding-top: 4px; font-size: 11px; }
-  .game-card-actions { margin-top: 9px; gap: 6px; }
-  .game-card .primary-button, .game-card .secondary-button { min-height: 44px; padding: 0 8px; gap: 5px; font-size: 12px; border-radius: 11px; }
-  .game-card .primary-button .icon, .game-card .secondary-button .icon { width: 13px; height: 13px; }
+  .progress-caption { font-size: 11px; }
+  .game-card-actions { gap: 4px; }
+  .card-mode { font-size: 11px; }
   .level-page { padding: 25px 16px; }
   .level-heading { align-items: center; }
   .level-heading h1 { font-size: clamp(34px, 8.5vw, 52px); }
@@ -558,7 +590,6 @@ body:is([data-scene="word"], [data-scene="maze"]) #app-dialog { background-color
 }
 @media (max-width: 360px) {
   .game-card { grid-template-columns: 33% 1fr; }
-  .game-card .secondary-button .icon { display: none; }
   .chapter-button { font-size: 12px; }
 }
 @media (min-width: 501px) and (max-width: 680px) {
