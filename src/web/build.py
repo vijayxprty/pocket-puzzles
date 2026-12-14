@@ -38,8 +38,9 @@ styles = ("app.css", "wood.css", "color.css", "workshop.css", "word.css", "maze.
 html = html.replace("/* APP_STYLES */", "\n".join(map(source, styles)))
 planck_license = source("vendor/planck-LICENSE.txt").replace("*/", "* /")
 planck_source = source("vendor/planck.min.js").split("//# sourceMappingURL=", 1)[0]
-engines = ("audio.js", "win-confetti.js", "wood-physics.js", "wood-motion.js", "wood.js",
-           "color.js", "workshop-physics.js", "workshop-levels.js", "workshop-motion.js", "word.js", "maze.js")
+engines = ("audio.js", "win-confetti.js", "wood-physics.js", "wood-motion.js", "wood-expansion.js", "wood.js",
+           "color.js", "workshop-physics.js", "workshop-expansion.js", "workshop-levels.js",
+           "workshop-motion.js", "word.js", "maze.js")
 inline_planck = "/*\n" + planck_license + "\n*/\n" + planck_source
 html = html.replace("/* GAME_ENGINES */", "\n".join((inline_planck, *map(source, engines))))
 html = html.replace("/* APP_SCRIPT */", app_script)

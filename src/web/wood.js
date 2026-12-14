@@ -208,9 +208,15 @@
     ? require("./wood-physics.js")
     : globalThis.WoodPhysics;
   const { advance, remove, insert, permitsAccess, offsetAt, pointAt, isWon, classify, hash, makeLevel } = physics;
+  const expansion = typeof module === "object" && module.exports
+    ? require("./wood-expansion.js")
+    : globalThis.ClassicExpansion ?? [];
 
   function load(level) {
-    const [pieces, spare, extra, solution] = CATALOG[level - 1];
+    const old = level <= CATALOG.length;
+    const entry = old ? CATALOG[level - 1] : expansion[level - CATALOG.length - 1];
+    if (!entry) throw new RangeError("No Classic Wood Screw level " + level);
+    const [pieces, spare, extra, solution] = entry;
     return { state: makeLevel(pieces, spare, extra), solution };
   }
 
@@ -256,7 +262,7 @@
     mount(container, options) {
       return globalThis.WoodMotion.mount(container, options, engine);
     },
-    levels: CATALOG.length
+    levels: CATALOG.length + expansion.length
   };
 
   if (typeof module === "object" && module.exports) {

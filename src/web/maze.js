@@ -9,7 +9,8 @@
   ];
   const keys = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 };
   const allWalls = 15;
-  const levelCount = 200;
+  const originalLevelCount = 200;
+  const levelCount = 2000;
   const cache = new Map();
   const animals = [
     { id: 'goat', name: 'goat', home: 'barn' },
@@ -18,6 +19,21 @@
     { id: 'cat', name: 'cat', home: 'cottage' }
   ];
   const seasons = ['meadow', 'orchard', 'autumn', 'twilight'];
+  const expandedSeasons = [...seasons, 'creek', 'heather'];
+  const expansion = [
+    {
+      first: 201, last: 650, target: [15, 28], minimumDepth: 1, keyDepth: [2, 4],
+      sizes: [[[5, 6], [6, 5], [6, 6]], [[6, 7], [7, 6], [7, 7]], [[7, 8], [8, 7], [8, 8]]]
+    },
+    {
+      first: 651, last: 1325, target: [41, 56], minimumDepth: 4, keyDepth: [5, 7],
+      sizes: [[[9, 10], [10, 9], [9, 11]], [[10, 11], [11, 10], [10, 12]], [[11, 12], [12, 11], [12, 12]]]
+    },
+    {
+      first: 1326, last: 2000, target: [70, 96], minimumDepth: 7, keyDepth: [8, 11],
+      sizes: [[[12, 13], [13, 12], [12, 14]], [[13, 14], [14, 13], [13, 15]], [[14, 15], [15, 14], [15, 15]]]
+    }
+  ];
   const locks = [
     { name: 'Amber', bright: '#ffe59b', dark: '#755025', symbol: '●' },
     { name: 'Blue', bright: '#a7eaff', dark: '#325678', symbol: '◆' },
@@ -50,6 +66,31 @@
     if (level <= 150) return [12, 13];
     if (level <= 175) return [13, 14];
     return [14, 15];
+  }
+
+  function expandedPlan(level) {
+    const tier = expansion.findIndex(range => level <= range.last);
+    const plan = expansion[tier];
+    const rank = level - plan.first;
+    const progress = rank / (plan.last - plan.first);
+    const rng = random(Math.imul(level, 0x1722a7dd) ^ 0x46a1e1);
+    const sizes = plan.sizes[Math.min(plan.sizes.length - 1, Math.floor(progress * plan.sizes.length))];
+    const size = sizes[Math.floor(rng() * sizes.length)];
+    const [low, high] = plan.target;
+    const target = low + Math.round((high - low) * progress) + Math.floor(rng() * 5) - 2;
+    const entry = Math.floor(rng() * directions.length);
+    const otherSide = rng() < 0.68 ? 2 : rng() < 0.5 ? 1 : 3;
+    const gateCount = tier === 0 ? Number(rank % 5 === 4 || (progress > 0.28 && rank % 3 !== 0)) :
+      tier + Number(progress > 0.76 || (progress > 0.46 && rank % 3 === 1));
+    return {
+      size, tier, target, gateCount,
+      minimumDepth: plan.minimumDepth,
+      desiredDepth: plan.keyDepth[0] + Math.floor((plan.keyDepth[1] - plan.keyDepth[0]) * progress),
+      entry: directions[entry].id,
+      exit: directions[(entry + otherSide) % directions.length].id,
+      gateShift: Math.floor(rng() * 5) - 2,
+      theme: expandedSeasons[(rank + Math.floor(rank / animals.length) + tier * 2) % expandedSeasons.length]
+    };
   }
 
   function adjacent(cell, direction, columns, rows) {
@@ -112,12 +153,12 @@
     return path.reverse();
   }
 
-  function branchKeys(exits, path, count, minimumDepth, preferredDepth, rng) {
+  function branchKeys(exits, path, count, minimumDepth, preferredDepth, rng, gateShift = 0) {
     const pathCells = new Set(path);
     const gates = [];
     let low = 0;
     for (let index = 0; index < count; index++) {
-      const high = Math.round((index + 1) * (path.length - 1) / (count + 0.48));
+      const high = Math.round((index + 1) * (path.length - 1) / (count + 0.48)) + gateShift * (index % 2 ? -1 : 1);
       let best;
       for (let junction = low; junction < high - 1; junction++) {
         const base = path[junction];
@@ -193,33 +234,45 @@
   }
 
   function getLevel(level) {
-    if (!Number.isInteger(level) || level < 1 || level > levelCount) throw new RangeError('Choose a maze from level 1 to 200');
+    if (!Number.isInteger(level) || level < 1 || level > levelCount) throw new RangeError('Choose a maze from level 1 to 2000');
     if (cache.has(level)) return cache.get(level);
 
     const lesson = openingLessons[level - 1];
-    const [columns, rows] = lesson?.size ?? dimensions(level);
+    const extension = level > originalLevelCount ? expandedPlan(level) : null;
+    const [columns, rows] = extension?.size ?? lesson?.size ?? dimensions(level);
     const rng = random(Math.imul(level, 0x7f4a7c15) + 0x4cbe83);
-    const tier = level <= 50 ? 0 : level <= 125 ? 1 : 2;
+    const tier = extension?.tier ?? (level <= 50 ? 0 : level <= 125 ? 1 : 2);
     const depthBias = [0.67, 0.85, 0.93][tier];
-    const target = lesson?.length ?? (tier === 0 ? 15 + Math.floor(level * 0.24) :
+    const target = extension?.target ?? lesson?.length ?? (tier === 0 ? 15 + Math.floor(level * 0.24) :
       tier === 1 ? 40 + Math.floor((level - 51) * 0.21) : 68 + Math.floor((level - 126) * 0.40));
-    const gateCount = lesson?.gates ?? (tier === 0 ? Number(level >= 19 && level % 3 !== 0) :
+    const gateCount = extension?.gateCount ?? lesson?.gates ?? (tier === 0 ? Number(level >= 19 && level % 3 !== 0) :
       tier === 1 ? 1 + Number(level >= 96) : 2 + Number(level >= 169));
-    const minimumDepth = [1, 4, 6][tier];
-    const desiredDepth = [2 + Number(level > 28), 5 + Number(level > 84), 8 + Number(level > 156) * 2][tier];
+    const minimumDepth = extension?.minimumDepth ?? [1, 4, 6][tier];
+    const desiredDepth = extension?.desiredDepth ?? [2 + Number(level > 28), 5 + Number(level > 84), 8 + Number(level > 156) * 2][tier];
+    const entry = extension ? endCells(extension.entry, columns, rows) : null;
+    const side = extension?.exit ?? lesson?.side ?? (level % 8 === 0 ? 'west' : level % 8 === 5 ? 'east' : 'north');
+    const preferredAttempts = 52;
+    const maxAttempts = extension ? 160 : preferredAttempts;
+    let possibleHomes = endCells(side, columns, rows);
+    const span = entry?.length ?? columns;
+    const margin = Math.max(1, Math.floor(span / 3));
     let best;
 
-    for (let attempt = 0; attempt < 52; attempt++) {
-      const margin = Math.max(1, Math.floor(columns / 3));
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (attempt === preferredAttempts) {
+        if (best) break;
+        // Keep the full key detours on tight boards by considering more exits.
+        possibleHomes = [...new Set(directions.filter(direction => direction.id !== extension.entry)
+          .flatMap(direction => endCells(direction.id, columns, rows)))];
+      }
       const lowerLeft = Math.floor(rng() * margin);
-      const startX = level % 2 ? lowerLeft : columns - 1 - lowerLeft;
+      const startX = level % 2 ? lowerLeft : span - 1 - lowerLeft;
       const [x, y] = lesson?.start ?? [startX, rows - 1];
-      const start = y * columns + x;
+      const start = entry?.[startX] ?? y * columns + x;
       const walls = carve(columns, rows, start, rng, depthBias);
       const exits = passages(walls, columns, rows);
       const tree = rootTree(exits, start);
-      const side = lesson?.side ?? (level % 8 === 0 ? 'west' : level % 8 === 5 ? 'east' : 'north');
-      for (const home of endCells(side, columns, rows)) {
+      for (const home of possibleHomes) {
         if (home === start || tree.depth[home] < target - (tier === 2 ? 7 : 5)) continue;
         const path = mainPath(tree, home);
         const junctions = path.filter(cell => exits[cell].filter(next => next >= 0).length >= 3).length;
@@ -227,7 +280,7 @@
         const score = Math.abs(tree.depth[home] - target) * 2.8 + (openness - 1) +
           Math.max(0, [3, 7, 9][tier] - junctions) * 2 + rng();
         if (best && best.score <= score) continue;
-        const gates = branchKeys(exits, path, gateCount, minimumDepth, desiredDepth, rng);
+        const gates = branchKeys(exits, path, gateCount, minimumDepth, desiredDepth, rng, extension?.gateShift);
         if (!gates) continue;
         best = { walls, start, home, gates, score };
       }
@@ -241,7 +294,7 @@
       walls: Object.freeze(Array.from(best.walls)),
       gates: Object.freeze(best.gates.map(Object.freeze)),
       animal: animals[(level - 1) % animals.length].id,
-      theme: seasons[(level - 1 + Math.floor((level - 1) / 4)) % seasons.length]
+      theme: extension?.theme ?? seasons[(level - 1 + Math.floor((level - 1) / 4)) % seasons.length]
     };
     const solution = solve(rulesFor(maze), best.start, best.home).map(index => directions[index].id);
     const layout = Object.freeze({
@@ -376,6 +429,14 @@
     twilight: {
       lawn: ['#a3acb5', '#7d8c9f', '#63758f'], path: ['#dad4df', '#c7c5d9', '#b2bbcd'], edge: '#9a9bb4',
       hedge: ['#384c63', '#526983', '#7e819a', '#687a95', '#bfc7db88'], flowers: ['#ffe3a9', '#f9bbd9'], start: '#8c9fad'
+    },
+    creek: {
+      lawn: ['#a5d1c6', '#80b6ae', '#64948e'], path: ['#f3e9c8', '#e8dab6', '#d9c5a1'], edge: '#a99574',
+      hedge: ['#334f59', '#53757d', '#77a3a2', '#5d878d', '#c1e4d495'], flowers: ['#f7f5de', '#d9ace1'], start: '#9cc9bb'
+    },
+    heather: {
+      lawn: ['#d9bfd6', '#bf9cb9', '#9a82a0'], path: ['#f8e7c8', '#ecd7b5', '#dec6a5'], edge: '#c09c8b',
+      hedge: ['#594661', '#855e87', '#ad7fa7', '#986c93', '#f5c6e099'], flowers: ['#ffe29c', '#f4c8ee'], start: '#c8a8c4'
     }
   };
 

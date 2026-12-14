@@ -161,7 +161,7 @@
   color: var(--bench-ink);
 }
 
-.workshop-mode .chapter-list { background: #2a1c14; }
+.workshop-mode .chapter-picker { --chapter-surface: #2a1c14; --button-surface: #3e2b20; }
 .workshop-mode .chapter-button[aria-pressed="true"] { background: var(--bench-brass); color: #2a1a10; }
 .workshop-mode .level-tile[data-state="played"] { background: #574232; color: #f6dfbd; }
 .workshop-mode .level-tile[data-state="cleared"] { background: #393a25; color: #f2e6ba; }
